@@ -1,0 +1,30 @@
+name: Vishnu release rehearsal
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'garuda_v3/vishnu_routine.py'
+      - 'garuda_v3/tests/test_vishnu_routine.py'
+      - 'scripts/vishnu_routine_benchmark.py'
+      - '.github/workflows/vishnu-release-rehearsal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-routine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r garuda_v3/requirements-pilot.txt
+      - run: python -m unittest garuda_v3.tests.test_vishnu_routine -v
+      - run: python -m scripts.vishnu_routine_benchmark "$RUNNER_TEMP/vishnu-routine.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vishnu-routine-rehearsal
+          path: ${{ runner.temp }}/vishnu-routine.json
+          retention-days: 7
