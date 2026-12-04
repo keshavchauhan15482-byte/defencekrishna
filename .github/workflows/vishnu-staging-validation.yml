@@ -61,7 +61,7 @@ jobs:
           retention-days: 7
   local-model-synthetic:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -80,6 +80,14 @@ jobs:
           docker exec vishnu-model ollama list
       - name: Evaluate real local model on three redacted fixture questions
         run: python -m scripts.vishnu_llm_smoke
+      - name: Frozen 120-question multilingual diagnostic
+        run: python -m scripts.vishnu_llm_benchmark "$RUNNER_TEMP/vishnu-language-report.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vishnu-language-diagnostic
+          path: ${{ runner.temp }}/vishnu-language-report.json
+          retention-days: 7
       - name: Remove local runtime
         if: always()
         run: docker rm -f vishnu-model || true

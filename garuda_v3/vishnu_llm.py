@@ -10,6 +10,7 @@ import urllib.request
 from .vishnu_answer import planner_packet,validate_plan,answer,PlanRejected
 
 class PlannerUnavailable(RuntimeError):pass
+class UnsupportedQuestion(PlannerUnavailable):pass
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kw):raise PlannerUnavailable("Redirect denied")
 ENDPOINT="http://127.0.0.1:11434/api/chat"
@@ -37,7 +38,11 @@ def ask(reader,principal,question,*,now,language="hinglish",context=None,model,t
         message=result["message"]["content"]
         if not isinstance(message,str) or len(message)>4096:raise PlanRejected("Invalid planner output")
         plan=json.loads(message)
+        if plan=={"intent":"unsupported","receipt_id":None}:
+            raise UnsupportedQuestion("Question outside supported read-only scope")
         intent,rid=validate_plan(plan,packet)
+    except UnsupportedQuestion:
+        raise
     except (OSError,ValueError,KeyError,TypeError,PlannerUnavailable) as exc:
         raise PlannerUnavailable("Language planner unavailable or unsupported question; use record viewer") from exc
     # The host must provide a fresh reader on each request; do not trust LLM facts.

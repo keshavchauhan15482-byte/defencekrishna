@@ -143,3 +143,14 @@ tenants. The disposable test changes the old GUC to another tenant and checks
 that rows do not cross scope. The DBA must separately manage least-privilege
 role grants and independently review privilege inheritance. Compromise of the
 entire server is outside this isolation claim. No production migration applied.
+
+## Expanded multilingual diagnostic
+Prior staging run 47379188074 verified Qwen2.5:0.5b (397 MB, model ID
+a8b0c5157701) on three approval questions in English, Hindi and Hinglish.
+Full integration 47379822991 passed 493 tests. The next diagnostic freezes
+120 synthetic questions (40/language; six supported read-only intents and
+10 unsupported questions per language). It reports exact intent, receipt
+grounding, refusals, unavailable calls and p95 latency. Explicit unsupported
+plans are distinguished from transport failures. A 95% accuracy per-language
+synthetic gate is reported; no human A1 or production qualification is claimed.
+The fixture set was authored during development and is not a blind human set.
