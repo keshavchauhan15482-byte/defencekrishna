@@ -1,0 +1,128 @@
+"""Authenticated local-only Vishnu workspace; no enforcement or deployment route.
+
+Basic authentication is permitted ONLY on loopback development transport.
+A future HTTPS host needs independent auth, rate limits and session review.
+The server owns all identities and grants; request fields cannot choose them.
+"""
+import base64
+import binascii
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import time
+from pathlib import Path
+from urllib.parse import parse_qs
+from wsgiref.simple_server import make_server
+from .vishnu_v1 import Principal,SourceGrant,VishnuReader,EvidenceUnavailable,LANGUAGES,ROLES
+from .vishnu_answer import select_case,INTENTS
+from .vishnu_workspace import workspace
+from .vishnu_llm import ask,PlannerUnavailable
+from .vishnu_postgres import PostgresSnapshotSource,checked_scope,IDENT
+
+class Accounts:
+    def __init__(self,records):
+        if not isinstance(records,dict) or not 1<=len(records)<=32:raise ValueError("Account map required")
+        self.records={}
+        for name,row in records.items():
+            if not isinstance(name,str) or not IDENT.fullmatch(name) or not isinstance(row,dict) or set(row)!={"tenant","role","token_sha256"}:raise ValueError("Invalid account")
+            p=Principal(row["tenant"],name,row["role"])
+            if not isinstance(p.tenant,str) or not IDENT.fullmatch(p.tenant) or p.role not in ROLES or not isinstance(row["token_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",row["token_sha256"]):raise ValueError("Invalid account scope")
+            self.records[name]=(p,row["token_sha256"])
+    def authenticate(self,header):
+        try:
+            if not isinstance(header,str) or len(header)>1024 or not header.startswith("Basic "):return None
+            decoded=base64.b64decode(header[6:],validate=True).decode("ascii")
+            name,token=decoded.split(":",1)
+            if not 32<=len(token)<=128:return None
+            entry=self.records.get(name)
+            digest=hashlib.sha256(token.encode()).hexdigest()
+            expected=entry[1] if entry else "0"*64
+            if not hmac.compare_digest(digest,expected) or entry is None:return None
+            return entry[0]
+        except (ValueError,UnicodeError,binascii.Error):return None
+
+def _params(raw,allowed):
+    p=parse_qs(raw,keep_blank_values=True,max_num_fields=6,strict_parsing=True) if raw else {}
+    if not set(p)<=allowed or any(len(v)!=1 for v in p.values()):raise ValueError("Invalid request fields")
+    return {k:v[0] for k,v in p.items()}
+
+class WorkspaceApp:
+    def __init__(self,accounts,source,*,port=8787,model=None,clock=time.time):
+        self.accounts=accounts
+        self.source=source
+        self.host=f"127.0.0.1:{port}"
+        self.model=model
+        self.clock=clock
+        self.csrf_key=secrets.token_bytes(32)
+    def _csrf(self,p):
+        return hmac.new(self.csrf_key,(p.tenant+"|"+p.actor+"|"+p.role).encode(),hashlib.sha256).hexdigest()
+    def __call__(self,environ,start_response):
+        def reply(status,body,extra=()):
+            data=body.encode("utf-8")
+            start_response(status,[("Content-Type","text/html; charset=utf-8"),("Content-Length",str(len(data))),
+                ("Cache-Control","no-store"),("X-Content-Type-Options","nosniff"),("X-Frame-Options","DENY"),
+                ("Referrer-Policy","no-referrer"),("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),*extra])
+            return [data]
+        if environ.get("REMOTE_ADDR")!="127.0.0.1" or environ.get("HTTP_HOST")!=self.host:
+            return reply("403 Forbidden","Loopback host required")
+        if environ.get("HTTP_ORIGIN") not in (None,"","http://"+self.host) or environ.get("HTTP_SEC_FETCH_SITE")=="cross-site":
+            return reply("403 Forbidden","Cross-origin denied")
+        p=self.accounts.authenticate(environ.get("HTTP_AUTHORIZATION"))
+        if p is None:return reply("401 Unauthorized","Authentication required",(("WWW-Authenticate",'Basic realm="Vishnu local", charset="UTF-8"'),))
+        if environ.get("PATH_INFO")!="/":return reply("404 Not Found","Not found")
+        method=environ.get("REQUEST_METHOD")
+        if method not in ("GET","POST"):return reply("405 Method Not Allowed","Method denied")
+        try:
+            raw=environ.get("QUERY_STRING","")
+            if len(raw)>1024:raise ValueError("Query too large")
+            override=None
+            if method=="POST":
+                if raw or self.model is None:return reply("403 Forbidden","Local model is not enabled")
+                if environ.get("CONTENT_TYPE","").split(";",1)[0]!="application/x-www-form-urlencoded":raise ValueError("Expected form")
+                size=int(environ.get("CONTENT_LENGTH","0"))
+                if not 1<=size<=4096:raise ValueError("Invalid form size")
+                data=environ["wsgi.input"].read(size)
+                if len(data)!=size:raise ValueError("Incomplete form")
+                args=_params(data.decode("utf-8"),{"language","record_id","question","csrf"})
+                if not hmac.compare_digest(args.get("csrf",""),self._csrf(p)):return reply("403 Forbidden","Request verification failed")
+            else:args=_params(raw,{"language","record_id","intent"})
+            language=args.get("language","hinglish")
+            record=args.get("record_id") or None
+            intent=args.get("intent","briefing")
+            if language not in LANGUAGES or intent not in INTENTS:raise ValueError("Invalid selection")
+            now=self.clock()
+            grant=SourceGrant(p.tenant,"synthetic_fixture_only",now+30)
+            checked_scope(p,grant,now)
+            reader=VishnuReader(p,grant,self.source(p,grant,now),now=now)
+            if method=="POST":
+                ctx=select_case(reader,p,record,now=now) if record else None
+                override=ask(reader,p,args.get("question",""),now=now,language=language,context=ctx,model=self.model)
+                intent=override["intent"];record=override.get("receipt_id") or record
+                # Refresh authorization and source age after model inference.
+                now=self.clock()
+                reader.briefing(p,now=now)
+                if record:reader.citation(p,record,now=now)
+            page=workspace(reader,p,now=now,language=language,intent=intent,record_id=record,answer_override=override,csrf=self._csrf(p) if self.model else None)
+            return reply("200 OK",page)
+        except PermissionError:return reply("403 Forbidden","Scope denied")
+        except (EvidenceUnavailable,PlannerUnavailable):return reply("503 Service Unavailable","Evidence or model unavailable; return to record viewer.")
+        except (ValueError,KeyError,TypeError,UnicodeError):return reply("400 Bad Request","Invalid request")
+        except Exception:return reply("503 Service Unavailable","Source unavailable; no data assumed.")
+
+def main():
+    account_path=Path(os.environ["VISHNU_ACCOUNTS_FILE"])
+    if os.name=="posix" and account_path.stat().st_mode&0o077:raise ValueError("Account file must be private")
+    if account_path.stat().st_size>32768:raise ValueError("Account file too large")
+    accounts=Accounts(json.loads(account_path.read_text(encoding="utf-8")))
+    source=PostgresSnapshotSource(os.environ["VISHNU_DATABASE_URL"])
+    port=int(os.environ.get("VISHNU_PORT","8787"))
+    if not 1024<=port<=65535:raise ValueError("Invalid local port")
+    from wsgiref.simple_server import WSGIRequestHandler
+    class Quiet(WSGIRequestHandler):
+        def log_message(self,*args):pass
+    with make_server("127.0.0.1",port,WorkspaceApp(accounts,source,port=port,model=os.environ.get("VISHNU_LOCAL_MODEL") or None),handler_class=Quiet) as server:
+        server.serve_forever()
+if __name__=="__main__":main()

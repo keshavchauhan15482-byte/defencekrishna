@@ -84,3 +84,15 @@ Ollama planner at a fixed loopback address. The model receives bounded redacted
 records and returns typed intent/receipt selection; the server renders the facts.
 No provider download or hosted inference is performed. No actual model quality
 or A1 benchmark is claimed. The renderer has no listener by itself.
+
+## Authenticated local workspace and PostgreSQL contract
+The local WSGI server binds only 127.0.0.1 and validates server-owned identities,
+strong random-token hashes, host/origin, bounded requests and CSRF for optional
+model questions. It is not public HTTPS authentication. Configure a private
+VISHNU_ACCOUNTS_FILE JSON mapping login to tenant, role, token_sha256; use a
+dedicated VISHNU_DATABASE_URL. The explicit SQL migration creates a separate
+forced-RLS snapshot table, not a copy of the existing global feed. The reader
+rejects privileged or owner roles and reads only a fresh tenant-scoped snapshot
+inside a read-only transaction. A DBA must review and apply migration, provision
+least-privilege roles and authorize ingestion before deployment. No live DB was
+modified. No tenant identity can be inferred from the existing viewer token.
