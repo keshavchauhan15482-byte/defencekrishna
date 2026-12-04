@@ -122,3 +122,13 @@ selection is not a frozen production model release. These jobs never access
 the live database or user telemetry. Set OLLAMA_NO_CLOUD=1 and disable remote
 model routing before local use. Three question results are a smoke test, not
 the 120-question A1 benchmark. Free service availability is not guaranteed.
+
+## Post-inference freshness and staging evidence
+At head 82c0d35, full integration run 47379187869 passed (489 tests, 6 skipped,
+32 subtests). Separate staging run 47379188074 verified three disposable
+PostgreSQL tests and a real RFC3161 synthetic commitment at 2026-12-04 16:43:57 UTC.
+The local model smoke was still running when these results were recorded.
+The dashboard now reacquires authorized evidence after inference, assembles
+fresh counts, withholds changed selected records and falls back to the
+explicit record viewer on model failure. Four regression cases and a real
+loopback HTTP-to-PostgreSQL test were added. No production database change.

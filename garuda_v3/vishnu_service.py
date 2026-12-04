@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 from wsgiref.simple_server import make_server
 from .vishnu_v1 import Principal,SourceGrant,VishnuReader,EvidenceUnavailable,LANGUAGES,ROLES
-from .vishnu_answer import select_case,INTENTS
+from .vishnu_answer import select_case,INTENTS,answer
 from .vishnu_workspace import workspace
 from .vishnu_llm import ask,PlannerUnavailable
 from .vishnu_postgres import PostgresSnapshotSource,checked_scope,IDENT
@@ -99,12 +99,39 @@ class WorkspaceApp:
             reader=VishnuReader(p,grant,self.source(p,grant,now),now=now)
             if method=="POST":
                 ctx=select_case(reader,p,record,now=now) if record else None
-                override=ask(reader,p,args.get("question",""),now=now,language=language,context=ctx,model=self.model)
-                intent=override["intent"];record=override.get("receipt_id") or record
-                # Refresh authorization and source age after model inference.
-                now=self.clock()
-                reader.briefing(p,now=now)
-                if record:reader.citation(p,record,now=now)
+                try:
+                    planned=ask(reader,p,args.get("question",""),now=now,language=language,context=ctx,model=self.model)
+                except PlannerUnavailable:
+                    planned=None
+                # Reauthenticate and reacquire a fresh scoped snapshot after inference.
+                # Never render old numeric values from the planner's pre-call packet.
+                if self.accounts.authenticate(environ.get("HTTP_AUTHORIZATION"))!=p:
+                    raise PermissionError("Identity changed")
+                finished=self.clock()
+                if finished<now or finished>=grant.expires_at:
+                    raise EvidenceUnavailable("Question exceeded grant lifetime")
+                now=finished
+                grant=SourceGrant(p.tenant,"synthetic_fixture_only",now+30)
+                checked_scope(p,grant,now)
+                fresh=VishnuReader(p,grant,self.source(p,grant,now),now=now)
+                if planned is not None:
+                    intent=planned["intent"];chosen=planned.get("receipt_id")
+                    record=chosen or record
+                    if record:
+                        before=reader.citation(p,record,now=now)
+                        after=fresh.citation(p,record,now=now)
+                        if before!=after:raise EvidenceUnavailable("Selected evidence changed during inference")
+                    ctx=select_case(fresh,p,record,now=now) if record else None
+                    override=answer(fresh,p,{"intent":intent,"receipt_id":chosen},now=now,language=language,context=ctx)
+                    override.update(mode="LOCAL_LLM_PLANNER_VERIFIED_RECORDS",intent=intent,receipt_id=chosen)
+                else:
+                    # A model failure must not make the record viewer unavailable.
+                    intent="explain_decision" if record else "briefing"
+                    ctx=select_case(fresh,p,record,now=now) if record else None
+                    override=answer(fresh,p,{"intent":intent,"receipt_id":record},now=now,language=language,context=ctx)
+                    notices={"en":"Language model unavailable or question unsupported. Showing verified records instead. ","hi":"भाषा मॉडल उपलब्ध नहीं है या प्रश्न समर्थित नहीं है। सत्यापित रिकॉर्ड दिखाए जा रहे हैं। ","hinglish":"Language model unavailable hai ya question supported nahi hai. Verified records dikha rahe hain. "}
+                    override["text"]=notices[language]+override["text"]
+                reader=fresh
             page=workspace(reader,p,now=now,language=language,intent=intent,record_id=record,answer_override=override,csrf=self._csrf(p) if self.model else None)
             return reply("200 OK",page)
         except PermissionError:return reply("403 Forbidden","Scope denied")

@@ -51,4 +51,37 @@ class PgIntegration(unittest.TestCase):
         p=Principal("org-a","analyst","analyst")
         with self.assertRaises(PermissionError):src(p,SourceGrant("org-a","synthetic_fixture_only",NOW+60),NOW)
 
+    def test_http_dashboard_through_actual_postgres(self):
+        import base64
+        import hashlib
+        import threading
+        import urllib.request
+        import urllib.error
+        from wsgiref.simple_server import make_server
+        from garuda_v3.vishnu_service import Accounts,WorkspaceApp
+        accounts=Accounts({"alice":{"tenant":"org-a","role":"analyst","token_sha256":hashlib.sha256(b"a"*64).hexdigest()},"bob":{"tenant":"org-b","role":"auditor","token_sha256":hashlib.sha256(b"b"*64).hexdigest()}})
+        with make_server("127.0.0.1",0,lambda e,s:[]) as server:
+            server.set_app(WorkspaceApp(accounts,PostgresSnapshotSource(self.url),port=server.server_port,clock=lambda:NOW))
+            thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            try:
+                def get(query="",user=None,token=None):
+                    headers={}
+                    if user:headers["Authorization"]="Basic "+base64.b64encode((user+":"+token).encode()).decode()
+                    req=urllib.request.Request("http://127.0.0.1:"+str(server.server_port)+"/"+query,headers=headers)
+                    try:
+                        with opener.open(req,timeout=5) as r:return r.status,r.read().decode(),r.headers
+                    except urllib.error.HTTPError as e:
+                        with e:return e.code,e.read().decode(),e.headers
+                self.assertEqual(get()[0],401)
+                status,body,headers=get("?intent=approval&record_id=fixture%3A7","alice","a"*64)
+                self.assertEqual(status,200);self.assertIn("fixture:7",body);self.assertNotIn("fixture:99",body)
+                self.assertEqual(headers["Cache-Control"],"no-store")
+                status,body,_=get("?intent=approval&record_id=fixture%3A99","bob","b"*64)
+                self.assertEqual(status,200);self.assertIn("fixture:99",body);self.assertNotIn("fixture:7",body)
+                status,body,_=get("?intent=approval&record_id=fixture%3A99","alice","a"*64)
+                self.assertEqual(status,503);self.assertNotIn("FIXTURE_SCOPE_DENIED",body)
+            finally:
+                server.shutdown();thread.join(timeout=5)
+
 if __name__=="__main__":unittest.main()
