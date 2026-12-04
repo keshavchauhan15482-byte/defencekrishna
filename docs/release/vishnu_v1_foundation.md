@@ -53,3 +53,12 @@ provisioned, no live integration, no secret keys committed. Five synthetic
 tests cover tampering, wrong key, same-key witness, abstention and horizon expiry.
 External trusted clock, event registration, clean-history matching, uncertainty
 and independent review are pending.
+
+## Independent correction disposition (local)
+A distinct reviewer can accept or reject a dispute against the exact evidence
+digest. Review is atomic with its audit event, replay-safe and tenant-scoped.
+Acceptance flags source refresh as required; it never overwrites the source,
+invent a corrected fact, promote a model, or authorize execution. Superseding
+a source record still requires an independently verified replacement and real
+production identity. Four additional tests cover review, isolation, changed
+source and atomic rollback.
