@@ -12,7 +12,7 @@ permissions:
 jobs:
   source-directory:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,3 +20,5 @@ jobs:
           python-version: '3.12'
       - run: python scripts/test_research_gicap_directory.py
       - run: python scripts/research_gicap_directory.py
+
+      - run: python scripts/research_gicap_manifests.py
