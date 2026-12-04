@@ -14,7 +14,7 @@ import re
 import secrets
 import time
 from pathlib import Path
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs,urlencode
 from wsgiref.simple_server import make_server
 from .vishnu_v1 import Principal,SourceGrant,VishnuReader,EvidenceUnavailable,LANGUAGES,ROLES
 from .vishnu_answer import select_case,INTENTS,answer
@@ -22,6 +22,7 @@ from .vishnu_workspace import workspace
 from .vishnu_llm import ask,PlannerUnavailable
 from .vishnu_postgres import PostgresSnapshotSource,checked_scope,IDENT
 from .vishnu_proactive import ProactiveJournal,BriefingPolicy
+from .vishnu_journal import CorrectionJournal,CorrectionConflict
 
 class Accounts:
     def __init__(self,records):
@@ -51,12 +52,13 @@ def _params(raw,allowed):
     return {k:v[0] for k,v in p.items()}
 
 class WorkspaceApp:
-    def __init__(self,accounts,source,*,port=8787,model=None,clock=time.time,proactive=None):
+    def __init__(self,accounts,source,*,port=8787,model=None,clock=time.time,proactive=None,corrections=None):
         self.accounts=accounts
         self.source=source
         self.host=f"127.0.0.1:{port}"
         self.model=model
         self.proactive=proactive
+        self.corrections=corrections
         self.clock=clock
         self.csrf_key=secrets.token_bytes(32)
     def _csrf(self,p):
@@ -75,9 +77,11 @@ class WorkspaceApp:
         p=self.accounts.authenticate(environ.get("HTTP_AUTHORIZATION"))
         if p is None:return reply("401 Unauthorized","Authentication required",(("WWW-Authenticate",'Basic realm="Vishnu local", charset="UTF-8"'),))
         path=environ.get("PATH_INFO")
-        if path not in ("/","/alerts/ack"):return reply("404 Not Found","Not found")
+        if path not in ("/","/alerts/ack","/corrections/request","/corrections/review"):return reply("404 Not Found","Not found")
         if path=="/alerts/ack" and (self.proactive is None or environ.get("REQUEST_METHOD")!="POST"):
             return reply("405 Method Not Allowed","Acknowledgement unavailable")
+        if path.startswith("/corrections/") and (self.corrections is None or environ.get("REQUEST_METHOD")!="POST"):
+            return reply("405 Method Not Allowed","Correction workflow unavailable")
         method=environ.get("REQUEST_METHOD")
         if method not in ("GET","POST"):return reply("405 Method Not Allowed","Method denied")
         try:
@@ -91,7 +95,11 @@ class WorkspaceApp:
                 if not 1<=size<=4096:raise ValueError("Invalid form size")
                 data=environ["wsgi.input"].read(size)
                 if len(data)!=size:raise ValueError("Incomplete form")
-                allowed={"alert_id","csrf"} if path=="/alerts/ack" else {"language","record_id","question","csrf"}
+                allowed_by_path={"/":{"language","record_id","question","csrf"},
+                    "/alerts/ack":{"alert_id","csrf"},
+                    "/corrections/request":{"record_id","field","issue","request_key","evidence_digest","csrf"},
+                    "/corrections/review":{"record_id","request_key","review_key","outcome","reason","csrf"}}
+                allowed=allowed_by_path[path]
                 args=_params(data.decode("utf-8"),allowed)
                 if not hmac.compare_digest(args.get("csrf",""),self._csrf(p)):return reply("403 Forbidden","Request verification failed")
             else:args=_params(raw,{"language","record_id","intent"})
@@ -103,6 +111,16 @@ class WorkspaceApp:
             grant=SourceGrant(p.tenant,"synthetic_fixture_only",now+30)
             checked_scope(p,grant,now)
             reader=VishnuReader(p,grant,self.source(p,grant,now),now=now)
+            if path.startswith("/corrections/"):
+                if record is None:raise ValueError("A decision must be selected")
+                if path=="/corrections/request":
+                    e=reader.citation(p,record,now=now)
+                    if not hmac.compare_digest(self.corrections._digest(e),args.get("evidence_digest","")):
+                        raise CorrectionConflict("Source version changed")
+                    self.corrections.request(reader,p,record,field=args.get("field"),issue=args.get("issue"),request_key=args.get("request_key"),now=now)
+                else:
+                    self.corrections.review(reader,p,record,request_key=args.get("request_key"),review_key=args.get("review_key"),outcome=args.get("outcome"),reason=args.get("reason"),now=now)
+                return reply("303 See Other","Review record saved",(("Location","/?"+urlencode({"intent":"explain_decision","record_id":record})),))
             if path=="/alerts/ack":
                 aid=args.get("alert_id","")
                 if not aid.isascii() or not aid.isdecimal() or len(aid)>15:raise ValueError("Invalid alert ID")
@@ -150,8 +168,18 @@ class WorkspaceApp:
                     proactive_view={"alerts":self.proactive.pending(reader,p,now=now),
                         "briefing":self.proactive.latest_briefing(reader,p,now=now),
                         "ack_csrf":self._csrf(p) if p.actor==policy.owner and p.role in ("administrator","analyst") else None}
-            page=workspace(reader,p,now=now,language=language,intent=intent,record_id=record,answer_override=override,csrf=self._csrf(p) if self.model else None,proactive_view=proactive_view)
+            correction_view=None
+            if self.corrections is not None and record is not None:
+                evidence=reader.citation(p,record,now=now)
+                correction_view={"history":self.corrections.history(reader,p,record,now=now),
+                    "evidence_digest":self.corrections._digest(evidence),"csrf":self._csrf(p),
+                    "request_key":secrets.token_urlsafe(24),"can_request":p.role in ("administrator","analyst","reviewer"),
+                    "review_keys":{}}
+                if p.role=="reviewer":
+                    correction_view["review_keys"]={x["request_key"]:secrets.token_urlsafe(24) for x in correction_view["history"] if x["state"]=="AWAITING_REVIEW" and x["evidence_digest"]==correction_view["evidence_digest"]}
+            page=workspace(reader,p,now=now,language=language,intent=intent,record_id=record,answer_override=override,csrf=self._csrf(p) if self.model else None,proactive_view=proactive_view,correction_view=correction_view)
             return reply("200 OK",page)
+        except CorrectionConflict:return reply("409 Conflict","Correction unavailable or evidence changed; refresh the selected record.")
         except PermissionError:return reply("403 Forbidden","Scope denied")
         except (EvidenceUnavailable,PlannerUnavailable):return reply("503 Service Unavailable","Evidence or model unavailable; return to record viewer.")
         except (ValueError,KeyError,TypeError,UnicodeError):return reply("400 Bad Request","Invalid request")
@@ -170,6 +198,13 @@ def main():
     if os.environ.get("VISHNU_PROACTIVE_CONFIG_FILE"):
         from .vishnu_tick import load_config
         proactive=load_config(os.environ["VISHNU_PROACTIVE_CONFIG_FILE"],accounts)
+    corrections=None
+    if os.environ.get("VISHNU_CORRECTION_JOURNAL"):
+        db=Path(os.environ["VISHNU_CORRECTION_JOURNAL"])
+        if os.name=="posix" and (db.parent.stat().st_mode&0o077 or (db.exists() and db.stat().st_mode&0o077)):
+            raise PermissionError("Private correction journal directory required")
+        os.umask(0o077)
+        corrections=CorrectionJournal(db)
     port=int(os.environ.get("VISHNU_PORT","8787"))
     if not 1024<=port<=65535:raise ValueError("Invalid local port")
     from wsgiref.simple_server import WSGIRequestHandler
@@ -178,6 +213,6 @@ def main():
     model=os.environ.get("VISHNU_LOCAL_MODEL") or None
     if model and os.environ.get("VISHNU_EXPERIMENTAL_LLM")!="1":
         raise PermissionError("No model is language-qualified; experimental opt-in required")
-    with make_server("127.0.0.1",port,WorkspaceApp(accounts,source,port=port,model=model,proactive=proactive),handler_class=Quiet) as server:
+    with make_server("127.0.0.1",port,WorkspaceApp(accounts,source,port=port,model=model,proactive=proactive,corrections=corrections),handler_class=Quiet) as server:
         server.serve_forever()
 if __name__=="__main__":main()

@@ -3,6 +3,7 @@ from html import escape
 from urllib.parse import urlencode
 from .vishnu_v1 import LANGUAGES,EvidenceUnavailable
 from .vishnu_answer import answer,select_case,INTENTS
+from .vishnu_journal import FIELDS,ISSUES,REVIEW_OUTCOMES,REVIEW_REASONS
 
 CASE_INTENTS=frozenset(("explain_decision","approval","policy_version"))
 QUESTIONS={"explain_decision":"Explain this decision","approval":"Who approved this?",
@@ -23,7 +24,24 @@ def link(label,**params):
     return '<a href="?'+escape(urlencode(params),quote=True)+'">'+esc(label)+'</a>'
 def fields(rows):
     return "<dl>"+"".join("<dt>"+esc(k)+"</dt><dd>"+esc(v)+"</dd>" for k,v in rows)+"</dl>"
-def workspace(reader,principal,*,now,language="hinglish",intent="briefing",record_id=None,timezone_name="UTC",answer_override=None,csrf=None,proactive_view=None):
+def hidden(name,value):
+    return "<input type='hidden' name='"+esc(name)+"' value='"+esc(value)+"'>"
+def choices(name,values):
+    return "<label>"+esc(name.replace("_"," "))+" <select name='"+esc(name)+"'>"+ "".join("<option value='"+esc(v)+"'>"+esc(v)+"</option>" for v in sorted(values))+"</select></label>"
+def correction_panel(record_id,view):
+    if view is None:return ""
+    html="<h2>Evidence corrections</h2><small>Requests and independent review only. Original evidence stays unchanged.</small>"
+    shared=hidden("csrf",view["csrf"])+hidden("record_id",record_id)
+    if view["can_request"]:
+        html+="<form method='post' action='/corrections/request'>"+shared+hidden("request_key",view["request_key"])+hidden("evidence_digest",view["evidence_digest"])+choices("field",FIELDS)+choices("issue",ISSUES)+"<button>Request correction</button></form>"
+    for item in view["history"]:
+        html+="<div class='warning'>"+fields([("State",item["state"]),("Field",item["field"]),("Issue",item["issue"]),("Requested",item["requested_at"]),("Source digest",item["evidence_digest"]),("Current evidence version",item["evidence_digest"]==view["evidence_digest"])])
+        if item.get("reviewer"):html+=fields([("Reviewed by",item["reviewer"]),("Review reason",item["review_reason"])])
+        rk=view["review_keys"].get(item["request_key"])
+        if rk:html+="<form method='post' action='/corrections/review'>"+shared+hidden("request_key",item["request_key"])+hidden("review_key",rk)+choices("outcome",REVIEW_OUTCOMES)+choices("reason",REVIEW_REASONS)+"<button>Record independent review</button></form>"
+        html+="</div>"
+    return html
+def workspace(reader,principal,*,now,language="hinglish",intent="briefing",record_id=None,timezone_name="UTC",answer_override=None,csrf=None,proactive_view=None,correction_view=None):
     if language not in LANGUAGES or intent not in INTENTS:raise ValueError("Unsupported workspace selection")
     b=reader.briefing(principal,now=now,timezone_name=timezone_name)
     ctx=select_case(reader,principal,record_id,now=now) if record_id is not None else None
@@ -53,4 +71,4 @@ def workspace(reader,principal,*,now,language="hinglish",intent="briefing",recor
         proactive_html+="<h2>Historical daily briefing</h2>"
         if b_old is None:proactive_html+="<p>No stored briefing available.</p>"
         else:proactive_html+=fields([("Captured",b_old["local_time"]),("Age in seconds",b_old["snapshot_age_seconds"]),("Historical receipt count",b_old["visible_receipt_count"]),("Historical telemetry",b_old["telemetry_state"]),("Daily incident total",None)])
-    return ("<!doctype html><html lang='"+("hi" if language=="hi" else "en")+"'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Vishnu AI | Record viewer</title><style>"+STYLE+"</style></head><body><header><h1>VISHNU AI</h1><small>Krishna Defence System · Read-only · "+esc(a["mode"])+"</small><nav aria-label='Language'>"+langnav+"</nav></header><main><aside aria-label='Work queue'><h2>Workspace</h2>"+fields([("Organisation",principal.tenant),("Role",principal.role),("Source scope",b["scope"]),("Snapshot",b["local_time"])])+"<h2>Decisions</h2>"+("<ul>"+case_list+"</ul>" if records else "<p>No currently verified receipts in this view.</p>")+"</aside><section aria-label='Explanation'><h2>"+esc(QUESTIONS[intent])+"</h2><p class='warning'>"+esc(a["text"])+"</p>"+form+"<nav aria-label='Read-only questions'>"+questions+"</nav><h2>Source health and changes</h2>"+status+proactive_html+"<small>At most 12 synthetic fixture receipts in the previous 30 minutes. Not a daily incident total.</small></section><aside aria-label='Evidence drawer'><h2>Evidence</h2>"+drawer+"<p><small>No execution or model promotion controls.</small></p></aside></main></body></html>")
+    return ("<!doctype html><html lang='"+("hi" if language=="hi" else "en")+"'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Vishnu AI | Record viewer</title><style>"+STYLE+"</style></head><body><header><h1>VISHNU AI</h1><small>Krishna Defence System · Read-only · "+esc(a["mode"])+"</small><nav aria-label='Language'>"+langnav+"</nav></header><main><aside aria-label='Work queue'><h2>Workspace</h2>"+fields([("Organisation",principal.tenant),("Role",principal.role),("Source scope",b["scope"]),("Snapshot",b["local_time"])])+"<h2>Decisions</h2>"+("<ul>"+case_list+"</ul>" if records else "<p>No currently verified receipts in this view.</p>")+"</aside><section aria-label='Explanation'><h2>"+esc(QUESTIONS[intent])+"</h2><p class='warning'>"+esc(a["text"])+"</p>"+form+"<nav aria-label='Read-only questions'>"+questions+"</nav><h2>Source health and changes</h2>"+status+proactive_html+"<small>At most 12 synthetic fixture receipts in the previous 30 minutes. Not a daily incident total.</small></section><aside aria-label='Evidence drawer'><h2>Evidence</h2>"+drawer+correction_panel(record_id,correction_view)+"<p><small>No execution or model promotion controls.</small></p></aside></main></body></html>")

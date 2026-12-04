@@ -74,3 +74,12 @@ explicit IDs are refused before model inference. No source records or selected
 IDs are passed to the model; only the question. Same 1.5B model and existing
 120-question set are retained. This is development regression, not independent
 qualification. No new network dataset acquisition. Model remains experimental.
+
+## Integrated correction workspace
+The existing local CorrectionJournal now has authenticated POST-only request
+and independent review paths, CSRF checks, fresh citation digest verification,
+and a tenant-scoped history panel. The private VISHNU_CORRECTION_JOURNAL
+path enables the optional local journal. Original receipts are not overwritten
+and disputes do not retrain models or approve execution. Three WSGI integration
+tests cover the workflow, isolation, stale evidence and CSRF. Production
+authentication and durable PostgreSQL corrections remain unqualified.
