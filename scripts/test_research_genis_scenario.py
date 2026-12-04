@@ -1,9 +1,15 @@
 import unittest
 import numpy as np
-from research_genis_scenario import partitions,evaluate
+import pandas as pd
+from research_genis_scenario import partitions,evaluate,scenario_clock
 from research_genis_state import FEATURES
 
 class ScenarioTests(unittest.TestCase):
+    def test_source_clock_strict(self):
+        np.testing.assert_allclose(scenario_clock(pd.Series(["08:00:00.125","08:00:10"])),[28800.125,28810])
+        for invalid in ("24:00:00","09:60:00","09:00:60","09:00:01x5","2025-01-01"):
+            with self.assertRaises(ValueError):scenario_clock(pd.Series([invalid]))
+
     def test_time_partitions_and_embargo(self):
         times=np.arange(2400)
         features=np.repeat(times[:,None],len(FEATURES),axis=1)
