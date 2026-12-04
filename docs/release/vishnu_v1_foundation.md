@@ -154,3 +154,16 @@ grounding, refusals, unavailable calls and p95 latency. Explicit unsupported
 plans are distinguished from transport failures. A 95% accuracy per-language
 synthetic gate is reported; no human A1 or production qualification is claimed.
 The fixture set was authored during development and is not a blind human set.
+
+## Proactive source-health and daily briefing rehearsal
+Implements durable local source-health state transitions with a configured
+tenant owner, repeat suppression, out-of-order rejection, routine quiet hours
+in the organisation timezone, high-priority telemetry-health exceptions and
+owner acknowledgements. Captures at most one bounded daily snapshot after
+the configured local hour; old briefings are explicitly historical, not daily
+incident totals or live scores. Seven-day briefing retention and 30-day routine
+alert retention are applied on tick; unresolved high-priority alerts remain.
+Six tests cover transitions, restart, quiet hours, historical briefings, scope
+and time ordering. No scheduler, outbound delivery, real incident feed or
+production database is activated. An authenticated host must call tick with
+fresh authorized snapshots, and operationally review the alert queue.
