@@ -5,6 +5,7 @@ independent campaigns. Train each scenario separately, with raw-time embargo.
 No label, endpoint or absolute timestamp is a model feature. No risk claims.
 """
 import json
+import hashlib
 import tempfile
 from pathlib import Path
 from zipfile import ZipFile
@@ -18,6 +19,18 @@ from research_genis_state import COLS, FEATURES, make_windows, sequences
 NAMES=tuple(f"scenario-{i}-"+("disrupt" if i<=5 else "authtest") for i in range(1,9))
 PREFIX="3-scenarios/scenarios-10-sec/"
 MD5="7c560f37af540c9e65abae813bdacab4"
+SHA256="8a56adc70d4400786b774012c69af1d5264d6733986d5a6d5d500e66b57cf246"
+
+def scenario_clock(series):
+    s=series.astype(str).str.strip()
+    fields=s.str.extract(r"^(?P<h>[0-9]{1,2}):(?P<m>[0-9]{2}):(?P<s>[0-9]{2}(?:\.[0-9]{1,9})?)$")
+    if fields.isna().any().any():
+        raise ValueError("Scenario requires HH:MM:SS[.fraction] clock values")
+    h,m,sec=(fields[k].astype(float).to_numpy() for k in ("h","m","s"))
+    if (h>=24).any() or (m>=60).any() or (sec>=60).any():
+        raise ValueError("Invalid time-of-day values")
+    return h*3600+m*60+sec
+
 
 def partitions(times, features):
     # Cut by elapsed time, never reorder or pad absent observations.
@@ -60,6 +73,10 @@ def evaluate(parts):
         state_gate="PASS" if best[1]>0 and err.mean()<base_err.mean() else "REJECTED")
 
 def run(path):
+    digest=hashlib.sha256()
+    with Path(path).open("rb") as f:
+        for chunk in iter(lambda:f.read(1024*1024),b""):digest.update(chunk)
+    if digest.hexdigest()!=SHA256:raise ValueError("Frozen scenario SHA256 mismatch")
     reports={}
     with ZipFile(path) as z:
         for name in NAMES:
@@ -68,11 +85,16 @@ def run(path):
             if info.file_size>768*1024*1024:raise ValueError("Bounded member required")
             with z.open(info) as f:
                 frame=pd.read_csv(f,usecols=COLS,dtype=str,keep_default_na=False)
-            times,features=make_windows(frame)
+            clock=scenario_clock(frame["StartTime"])
+            # A large backward jump may indicate a day rollover or unsorted input.
+            # Neither may be silently interpreted as a same-day sequence.
+            if (np.diff(clock)<-3600).any():raise ValueError("Ambiguous scenario clock rollover/order")
+            times,features=make_windows(frame,parse_time=scenario_clock)
             reports[name]={"rows":len(frame),"windows":len(times),
                 "result":evaluate(partitions(times,features))}
     scored=[r["result"] for r in reports.values() if r["result"]["status"]=="EVALUATED"]
     return dict(scope="composed-scenario within-scenario temporal state diagnostic; not independent campaigns",
+        archive_sha256=SHA256,time_basis="source-local same-day scenario clock; not UTC or receipt time",
         history_seconds=80,horizons_seconds=[10,20,30,40],embargo_seconds=120,scenarios=reports,
         evaluated_scenarios=len(scored),improved_scenarios=sum(r["state_gate"]=="PASS" for r in scored),
         independent_qualification=False,deployment_authorized=False)
