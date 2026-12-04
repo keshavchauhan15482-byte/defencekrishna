@@ -95,5 +95,10 @@ def compare_attention(train, validation, final, *, epochs=12):
                            final_attention_mse=mse(fp,te[2]),
                            final_persistence_mse=mse(te[1][:,None,:],te[2]),
                            validation_selected="attention" if use_attention else "persistence"))
+    # Report research qualification separately from successful execution.
+    # Archived phases are not independent release evidence even if every seed improves.
+    all_improve=all(s["validation_selected"]=="attention" and
+                    s["final_attention_mse"]<s["final_persistence_mse"] for s in scores)
     return dict(seeds=scores,scope="offline state forecasting diagnostic; not attack prediction",
-                deployment_authorized=False,independent_holdout_certified=False)
+                archived_state_gate="PASS" if all_improve else "REJECTED",
+                independent_holdout_certified=False, deployment_authorized=False)
