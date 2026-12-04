@@ -77,3 +77,10 @@ fallback remains explicitly RECORD_VIEWER_NO_LLM. Seven tests cover scope,
 freshness, hallucinated IDs and claims, and context binding. No actual provider
 call, arbitrary question understanding, production authentication or external
 processing authorization is implemented. A1 remains unqualified.
+
+## Local natural-language adapter and workspace
+Vishnu now has a server-rendered responsive operator workspace and an optional
+Ollama planner at a fixed loopback address. The model receives bounded redacted
+records and returns typed intent/receipt selection; the server renders the facts.
+No provider download or hosted inference is performed. No actual model quality
+or A1 benchmark is claimed. The renderer has no listener by itself.
