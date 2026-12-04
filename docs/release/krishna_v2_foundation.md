@@ -45,10 +45,14 @@ A small trainable CPU attention pool (not a full Transformer) uses eight histori
 python -m pytest garuda_v3/tests/test_v2_temporal_attention.py -q
 ```
 
-For an archived research diagnostic, provide compatible 10-second graph NPZs and a predeclared development/test manifest with a 12-window or larger embargo:
+For an archived research diagnostic, provide compatible graph NPZs sharing one valid sampling cadence and a predeclared development/test manifest with a 12-window or larger embargo:
 
 ```sh
 python -m garuda_v3.v2_attention_experiment --graphs dev.npz held_out.npz --manifest split.json --output attention_report.json
 ```
 
-The report hashes inputs and records per-seed state MSE and validation-selected architecture. It does not certify fresh source independence, incremental threat-risk utility, verified pre-compromise lead time or live deployment. No genuine performance result is claimed until the runner is executed on suitable archived sources. A full temporal Transformer, fresh independent campaigns, authenticated external telemetry and actual learning-memory promotion/rollback tests remain outstanding.
+The report hashes inputs, records the actual cadence and forecast horizons, and records per-seed state MSE and validation-selected architecture. It does not certify fresh source independence, incremental threat-risk utility, verified pre-compromise lead time or live deployment. No genuine performance result is claimed until the runner is executed on suitable archived sources. A full temporal Transformer, fresh independent campaigns, authenticated external telemetry and production learning-memory promotion and rollback tests remain outstanding.
+
+## Offline model lifecycle
+
+The supervised logistic challenger can optionally export its fitted coefficients, scaler and threshold as a non-executable JSON numeric artifact bound to the declared feature contract and source hashes. Artifact integrity is checked before scoring. An in-memory rollback rehearsal checks whether the incumbent's original scores are restored. Hash integrity does not establish label authenticity or prevent all data poisoning, and this rehearsal never changes a deployed model. Production approval, reviewed training sources and rollback remain separate release gates.
