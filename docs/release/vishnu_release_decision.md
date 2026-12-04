@@ -62,3 +62,15 @@ not independent acceptance. A separate blinded human-reviewed set is required.
 The CLI service refuses model opt-in unless VISHNU_EXPERIMENTAL_LLM=1 is set.
 No model is approved for production. Superseded staging jobs cancel on a new
 commit to avoid serial download queues.
+
+## Qwen 1.5B development diagnostic
+Run 47384889425: 38/120 correct (English 15/40, Hindi 9/40, Hinglish 14/40),
+zero unauthorized outputs, 62 unavailable. Gate FAILED. In particular all
+15 briefing and 15 changes questions were unavailable. The earlier dual-field
+LLM planner was unnecessarily responsible for both intent and receipt.
+The replacement classifier returns only an intent; the server derives the
+receipt from the selected case or explicit verified ID. Unknown or conflicting
+explicit IDs are refused before model inference. No source records or selected
+IDs are passed to the model; only the question. Same 1.5B model and existing
+120-question set are retained. This is development regression, not independent
+qualification. No new network dataset acquisition. Model remains experimental.

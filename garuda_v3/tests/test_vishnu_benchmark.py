@@ -19,7 +19,7 @@ class BenchmarkTests(unittest.TestCase):
         p=Principal("org-a","analyst","analyst")
         r=VishnuReader(p,SourceGrant(p.tenant,"synthetic_fixture_only",NOW+120),feed(),now=NOW)
         with self.assertRaises(UnsupportedQuestion):
-            ask(r,p,"Unsupported",now=NOW,model="mock",transport=lambda req:{"message":{"content":'{"intent":"unsupported","receipt_id":null}'}})
+            ask(r,p,"Unsupported",now=NOW,model="mock",transport=lambda req:{"message":{"content":'{"intent":"unsupported"}'}})
     def test_grounded_oracle_does_not_certify_A1(self):
         import json
         from garuda_v3.vishnu_answer import answer
