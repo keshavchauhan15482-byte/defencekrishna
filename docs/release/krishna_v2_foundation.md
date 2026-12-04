@@ -56,3 +56,17 @@ The report hashes inputs, records the actual cadence and forecast horizons, and 
 ## Offline model lifecycle
 
 The supervised logistic challenger can optionally export its fitted coefficients, scaler and threshold as a non-executable JSON numeric artifact bound to the declared feature contract and source hashes. Artifact integrity is checked before scoring. An in-memory rollback rehearsal checks whether the incumbent's original scores are restored. Hash integrity does not establish label authenticity or prevent all data poisoning, and this rehearsal never changes a deployed model. Production approval, reviewed training sources and rollback remain separate release gates.
+
+## Follow-up validation lifecycle and relay capacity
+
+The archived attention experiment now emits an explicit PASS/REJECTED gate, separate from CI success; the known 60-second CICAPT diagnostic failed all three final seed comparisons and must not replace the incumbent. The reviewed offline replay-learning rehearsal rejects cross-cohort exact duplicates, conflicting labels, campaign overlap and repeated new vectors; new reviewed rows may occupy no more than 25% of the training set. It exports a candidate numeric artifact and checks incumbent restoration. This is a partial poisoning safeguard, not proof of label authenticity or autonomous learning.
+
+The Render relay bounds simultaneous per-process connections to 32 by default, sets a 15-second socket inactivity timeout and closes excess connections without creating another worker. Existing authentication, sensor quotas, route policies and containment authorization are unchanged. This does not provide distributed rate limiting or guarantee service availability under attack.
+
+### Mac-independent operation boundary
+
+Cloud inference already runs on Render for authenticated, compatible graph exports. An independent network owner must still provide genuine packet-derived observations. The existing sensor_runner is a POSIX implementation and can be tested on an authorized Linux host with Python 3.12, tcpdump, the compatible checkpoint, private sensor credentials, and an explicitly permitted interface. Linux compatibility has not been exercised on a real sensor in this change. No Mac, Linux host or external network is provisioned here; no replay is labeled live. A managed HTTP host does not supply arbitrary client network packet telemetry.
+
+### Release verification
+
+Run `python -m pytest garuda_v3/tests/test_v2_continual_rehearsal.py -q` and `python -m unittest discover -s tests -p 'test_render_live_relay.py' -v`. Full integration CI also runs these tests. Fresh independent campaigns, validated production learning, authorized packet input, real tenant-specific staging integrations, and independent security review remain externally gated.
