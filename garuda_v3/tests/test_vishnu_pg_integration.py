@@ -3,7 +3,7 @@ import os
 import unittest
 from pathlib import Path
 from garuda_v3.vishnu_v1 import Principal,SourceGrant
-from garuda_v3.vishnu_postgres import PostgresSnapshotSource
+from garuda_v3.vishnu_postgres import PostgresSnapshotSource,tenant_role
 from garuda_v3.tests.test_vishnu_v1 import NOW,feed
 
 @unittest.skipUnless(os.environ.get("VISHNU_TEST_POSTGRES"),"Disposable PostgreSQL required")
@@ -11,7 +11,7 @@ class PgIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import psycopg
-        from psycopg.conninfo import make_conninfo
+        from psycopg import sql
         from psycopg.types.json import Jsonb
         cls.admin=os.environ["VISHNU_TEST_POSTGRES"]
         # Explicit test-only guard before any DDL.
@@ -20,19 +20,20 @@ class PgIntegration(unittest.TestCase):
             raise RuntimeError("Only the disposable CI database is permitted")
         password="fixture-only-ci-token-not-a-production-secret"
         with psycopg.connect(cls.admin,autocommit=True) as conn:
-            conn.execute("CREATE ROLE vishnu_ci_reader LOGIN NOBYPASSRLS NOSUPERUSER NOINHERIT PASSWORD 'fixture-only-ci-token-not-a-production-secret'")
             conn.execute(Path("deployment/render/vishnu_schema.sql").read_text())
-            conn.execute("GRANT USAGE ON SCHEMA vishnu TO vishnu_ci_reader")
-            conn.execute("GRANT SELECT ON vishnu.source_snapshots TO vishnu_ci_reader")
+            cls.urls={}
             for tenant in ("org-a","org-b"):
+                role=sql.Identifier(tenant_role(tenant))
+                conn.execute(sql.SQL("CREATE ROLE {} LOGIN NOBYPASSRLS NOSUPERUSER NOINHERIT NOCREATEROLE NOREPLICATION PASSWORD {}").format(role,sql.Literal(password)))
+                conn.execute(sql.SQL("GRANT USAGE ON SCHEMA vishnu TO {}").format(role))
+                conn.execute(sql.SQL("GRANT SELECT ON vishnu.source_snapshots TO {}").format(role))
+                cls.urls[tenant]="postgresql://"+tenant_role(tenant)+":"+password+"@127.0.0.1:5432/vishnu_ci"
                 f=feed()
                 f["fixture_receipts"]["events"][0]["id"]=7 if tenant=="org-a" else 99
                 conn.execute("INSERT INTO vishnu.source_snapshots(tenant,scope,observed_at,feed_json) VALUES(%s,%s,%s,%s)",(tenant,"synthetic_fixture_only",NOW,Jsonb(f)))
-        cls.reader=make_conninfo(cls.admin,user="vishnu_ci_reader",password=password)
-        # PostgresSnapshotSource expects URL; equivalent test-only DSN.
-        cls.url="postgresql://vishnu_ci_reader:"+password+"@127.0.0.1:5432/vishnu_ci"
+        cls.reader=cls.urls["org-a"]
     def test_real_tenant_scoped_reader_and_stale(self):
-        src=PostgresSnapshotSource(self.url)
+        src=PostgresSnapshotSource(self.urls)
         for tenant,want in (("org-a",7),("org-b",99)):
             p=Principal(tenant,"analyst","analyst")
             g=SourceGrant(tenant,"synthetic_fixture_only",NOW+120)
@@ -42,14 +43,15 @@ class PgIntegration(unittest.TestCase):
     def test_storage_rls_even_without_app_filter(self):
         import psycopg
         with psycopg.connect(self.reader) as c:
-            self.assertEqual(c.execute("SELECT count(*) FROM vishnu.source_snapshots").fetchone()[0],0)
-            c.execute("SELECT set_config('vishnu.tenant','org-a',true)")
+            self.assertEqual(c.execute("SELECT count(*) FROM vishnu.source_snapshots").fetchone()[0],1)
+            c.execute("SELECT set_config('vishnu.tenant','org-b',true)")
             self.assertEqual(c.execute("SELECT tenant FROM vishnu.source_snapshots").fetchall(),[("org-a",)])
             self.assertEqual(c.execute("SELECT count(*) FROM vishnu.source_snapshots WHERE tenant='org-b'").fetchone()[0],0)
     def test_privileged_dsn_rejected(self):
-        src=PostgresSnapshotSource(self.admin)
-        p=Principal("org-a","analyst","analyst")
-        with self.assertRaises(PermissionError):src(p,SourceGrant("org-a","synthetic_fixture_only",NOW+60),NOW)
+        with self.assertRaises(ValueError):PostgresSnapshotSource({"org-a":self.admin})
+        with self.assertRaises(ValueError):PostgresSnapshotSource({"org-a":self.urls["org-b"]})
+        p=Principal("org-c","analyst","analyst")
+        with self.assertRaises(PermissionError):PostgresSnapshotSource(self.urls)(p,SourceGrant("org-c","synthetic_fixture_only",NOW+60),NOW)
 
     def test_http_dashboard_through_actual_postgres(self):
         import base64
@@ -61,7 +63,7 @@ class PgIntegration(unittest.TestCase):
         from garuda_v3.vishnu_service import Accounts,WorkspaceApp
         accounts=Accounts({"alice":{"tenant":"org-a","role":"analyst","token_sha256":hashlib.sha256(b"a"*64).hexdigest()},"bob":{"tenant":"org-b","role":"auditor","token_sha256":hashlib.sha256(b"b"*64).hexdigest()}})
         with make_server("127.0.0.1",0,lambda e,s:[]) as server:
-            server.set_app(WorkspaceApp(accounts,PostgresSnapshotSource(self.url),port=server.server_port,clock=lambda:NOW))
+            server.set_app(WorkspaceApp(accounts,PostgresSnapshotSource(self.urls),port=server.server_port,clock=lambda:NOW))
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
             try:

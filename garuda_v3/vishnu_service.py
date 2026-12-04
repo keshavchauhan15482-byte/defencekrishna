@@ -144,7 +144,10 @@ def main():
     if os.name=="posix" and account_path.stat().st_mode&0o077:raise ValueError("Account file must be private")
     if account_path.stat().st_size>32768:raise ValueError("Account file too large")
     accounts=Accounts(json.loads(account_path.read_text(encoding="utf-8")))
-    source=PostgresSnapshotSource(os.environ["VISHNU_DATABASE_URL"])
+    dsn_path=Path(os.environ["VISHNU_DATABASE_MAP_FILE"])
+    if os.name=="posix" and dsn_path.stat().st_mode&0o077:raise ValueError("Database map must be private")
+    if dsn_path.stat().st_size>32768:raise ValueError("Database map too large")
+    source=PostgresSnapshotSource(json.loads(dsn_path.read_text(encoding="utf-8")))
     port=int(os.environ.get("VISHNU_PORT","8787"))
     if not 1024<=port<=65535:raise ValueError("Invalid local port")
     from wsgiref.simple_server import WSGIRequestHandler

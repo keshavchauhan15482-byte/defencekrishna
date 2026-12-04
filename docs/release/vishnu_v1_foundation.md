@@ -90,7 +90,7 @@ The local WSGI server binds only 127.0.0.1 and validates server-owned identities
 strong random-token hashes, host/origin, bounded requests and CSRF for optional
 model questions. It is not public HTTPS authentication. Configure a private
 VISHNU_ACCOUNTS_FILE JSON mapping login to tenant, role, token_sha256; use a
-dedicated VISHNU_DATABASE_URL. The explicit SQL migration creates a separate
+private VISHNU_DATABASE_MAP_FILE JSON (tenant -> restricted PostgreSQL URL). The explicit SQL migration creates a separate
 forced-RLS snapshot table, not a copy of the existing global feed. The reader
 rejects privileged or owner roles and reads only a fresh tenant-scoped snapshot
 inside a read-only transaction. A DBA must review and apply migration, provision
@@ -132,3 +132,14 @@ The dashboard now reacquires authorized evidence after inference, assembles
 fresh counts, withholds changed selected records and falls back to the
 explicit record viewer on model failure. Four regression cases and a real
 loopback HTTP-to-PostgreSQL test were added. No production database change.
+
+## Tenant-bound database login hardening
+The earlier shared login / set_config RLS design is superseded. Each tenant
+requires a separately provisioned restricted database login whose name is
+vishnu_r_ plus the first 48 hex digits of SHA256(tenant). RLS uses session_user,
+not a mutable tenant variable. The application validates both configured username
+and actual session/current user, rejects a shared DSN, and refuses unmapped
+tenants. The disposable test changes the old GUC to another tenant and checks
+that rows do not cross scope. The DBA must separately manage least-privilege
+role grants and independently review privilege inheritance. Compromise of the
+entire server is outside this isolation claim. No production migration applied.

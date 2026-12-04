@@ -18,9 +18,12 @@ REVOKE ALL ON SCHEMA vishnu FROM PUBLIC;
 REVOKE ALL ON vishnu.source_snapshots FROM PUBLIC;
 DROP POLICY IF EXISTS tenant_read ON vishnu.source_snapshots;
 CREATE POLICY tenant_read ON vishnu.source_snapshots FOR SELECT
-    USING (tenant=current_setting('vishnu.tenant',true));
+    USING (session_user::text = 'vishnu_r_' || left(encode(sha256(convert_to(tenant,'UTF8')),'hex'),48));
 COMMIT;
--- DBA must grant USAGE on schema and SELECT on table ONLY to a dedicated
--- non-owner, non-superuser, NOBYPASSRLS application role.
+-- DBA must grant USAGE on schema and SELECT on table to distinct LOGIN
+-- roles for authorized tenants, named by tenant_role(tenant) in Python.
+-- Roles must be NOSUPERUSER, NOBYPASSRLS, NOCREATEROLE, NOINHERIT,
+-- NOREPLICATION, non-owners and not members of privileged roles.
+-- session_user binds RLS to the login, not a mutable tenant variable.
 -- The trusted ingestion principal is separate; source provenance is not
 -- conferred by inserting a JSON object. No ingestion role is granted here.
