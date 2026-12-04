@@ -1,0 +1,32 @@
+# Vishnu AI V1 — evidence-reader foundation
+
+Source: Vishnu AI PRD 1.0 (4 Dec 2026), especially pp. 1, 3–6, 11–12, 14–15.
+This additive development branch does not deploy an LLM, UI, database migration,
+or execution endpoint. It does not modify Garuda training, Sarthi, production
+policy, or existing deployments.
+
+The initial adapter consumes the existing bounded server-recorded synthetic
+fixture receipt projection, not a real customer incident feed. A trusted caller
+must construct the authenticated principal and separately authorized source grant;
+these are not authentication credentials or proof of tenant ownership. The
+existing shared viewer-token relay is not a tenant identity provider. Do not
+expose this adapter as a public tenant API until authenticated identity and
+storage-level isolation are integrated and reviewed.
+
+Implemented: read-only L0 policy verdict, immutable short-lived tenant-scoped
+view, citation recheck, exact receipt reference, explicit unknown approver and
+policy version, three-language deterministic record explanation (labelled
+RECORD_VIEWER_NO_LLM), timestamped briefing snapshot, separate telemetry health
+and synthetic pattern revisions. Snapshot counts cover at most 12 receipts in
+the preceding 30 minutes, NOT daily totals. Packet risk is deliberately withheld.
+No model, pattern, policy or action can be promoted through this module.
+
+Run: python -m unittest garuda_v3.tests.test_vishnu_v1 -v
+
+Remaining gates: production identity and PostgreSQL tenant-scoped source records,
+durable corrections and audit trail, authenticated console UI, approved LLM
+provider and numeric/citation validation, daily jobs and quiet hours, independent
+witness for Pramaan, supervised Genesis integration and fresh model evidence.
+A1 120-question human-reviewed multilingual benchmark, A2 1,000 routine requests,
+A3 end-to-end isolation, A4/A5 forecasting, A6 learning and A7 30-day pilot
+remain unqualified. No claim of complete PRD delivery or autonomous authority.
