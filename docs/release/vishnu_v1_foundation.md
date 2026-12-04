@@ -62,3 +62,8 @@ invent a corrected fact, promote a model, or authorize execution. Superseding
 a source record still requires an independently verified replacement and real
 production identity. Four additional tests cover review, isolation, changed
 source and atomic rollback.
+
+Source snapshot age and forecast expiry are now rechecked at briefing/citation
+time, not only at reader construction. Two regression tests cover expiry inside
+the reader lifetime. Telemetry status remains a bounded shadow snapshot, not a
+current risk score.

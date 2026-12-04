@@ -76,3 +76,26 @@ class TestVishnuV1(unittest.TestCase):
     def test_record_snapshot_immutable(self):
         f=feed();v=self.reader(f);f["fixture_receipts"]["events"][0]["reason"]="changed"
         self.assertEqual(v.citation(self.p,"fixture:7",now=NOW)["reason"],"FIXTURE_SCOPE_DENIED")
+
+    def test_source_age_rechecked_at_citation(self):
+        f=feed()
+        f["fixture_receipts"]["observed_at"]=NOW-50
+        f["fixture_receipts"]["events"][0]["observed_at"]=NOW-51
+        f["pattern_memory"]["observed_at"]=NOW-50
+        v=self.reader(f)
+        self.assertEqual(v.briefing(self.p,now=NOW+9)["visible_receipt_count"],1)
+        b=v.briefing(self.p,now=NOW+10)
+        self.assertIsNone(b["visible_receipt_count"])
+        self.assertEqual(b["receipt_ids"],[])
+        self.assertIsNone(b["pattern_profiles"])
+        self.assertFalse(b["receipt_source_fresh"])
+        with self.assertRaises(EvidenceUnavailable):v.citation(self.p,"fixture:7",now=NOW+10)
+    def test_forecast_expiry_rechecked_at_display(self):
+        f=feed()
+        f.update(gap=False,state="near_live",sensor_status={"state":"processing"},
+            events=[{"supported":True,"cutoff_epoch_seconds":NOW-39,
+            "trajectory":[{"horizon_seconds":n,"malicious_flow_probability":.4} for n in (10,20,30,40)]}])
+        v=self.reader(f)
+        self.assertEqual(v.briefing(self.p,now=NOW)["telemetry_state"],"SUPPORTED_SHADOW_OBSERVATION")
+        self.assertEqual(v.briefing(self.p,now=NOW+1)["telemetry_state"],"MISSING_STALE_OR_UNSUPPORTED")
+        self.assertIsNone(v.briefing(self.p,now=NOW+1)["current_risk"])

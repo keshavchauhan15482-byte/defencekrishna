@@ -68,6 +68,7 @@ class VishnuReader:
         self._records=MappingProxyType({})
         self._source_at=None
         self._telemetry="UNAVAILABLE"
+        self._forecast_expires=None
         self._pattern=None
         if not isinstance(feed,dict):return
         self._read_receipts(feed.get("fixture_receipts"))
@@ -117,6 +118,7 @@ class VishnuReader:
             epoch(cutoff) and cutoff<=self._as_of and valid and
             self._as_of<cutoff+traj[-1]["horizon_seconds"]):
             self._telemetry="SUPPORTED_SHADOW_OBSERVATION"
+            self._forecast_expires=cutoff+traj[-1]["horizon_seconds"]
         else:self._telemetry="MISSING_STALE_OR_UNSUPPORTED"
 
     def _read_patterns(self,p):
@@ -137,7 +139,9 @@ class VishnuReader:
 
     def citation(self,principal,record_id,*,now):
         self._check(principal,now)
-        if record_id not in self._records:raise EvidenceUnavailable("Record unavailable in current scoped view")
+        if self._source_at is None or now-self._source_at>=60:
+            raise EvidenceUnavailable("Refresh receipt source")
+        if not isinstance(record_id,str) or record_id not in self._records:raise EvidenceUnavailable("Record unavailable in current scoped view")
         e=self._records[record_id]
         return {"id":e.id,"source":e.source,"observed_at":utc(e.observed_at),
             "lane":e.lane,"reason":e.reason,"decision":e.decision,"status":e.status,
@@ -147,17 +151,23 @@ class VishnuReader:
     def briefing(self,principal,*,now,timezone_name="UTC"):
         self._check(principal,now)
         tz=ZoneInfo(timezone_name)
+        receipts_fresh=self._source_at is not None and now-self._source_at<60
+        pattern_fresh=self._pattern is not None and now-self._pattern[2]<60
+        telemetry=self._telemetry
+        if self._forecast_expires is not None and now>=self._forecast_expires:
+            telemetry="MISSING_STALE_OR_UNSUPPORTED"
         return {"mode":"RECORD_VIEWER_NO_LLM","as_of":utc(self._as_of),
             "local_time":datetime.fromtimestamp(self._as_of,tz).isoformat(),
             "scope":"synthetic_fixture_only","receipt_window_seconds":1800,"receipt_limit":12,
-            "visible_receipt_count":len(self._records) if self._source_at is not None else None,
+            "visible_receipt_count":len(self._records) if receipts_fresh else None,
             "receipt_source_at":utc(self._source_at) if self._source_at is not None else None,
-            "receipt_ids":list(self._records),"daily_total":None,
-            "telemetry_state":self._telemetry,"current_risk":None,
-            "pattern_profiles":self._pattern[0] if self._pattern else None,
-            "candidate_revisions":self._pattern[1] if self._pattern else None,
-            "pattern_source_at":utc(self._pattern[2]) if self._pattern else None,
-            "pattern_scope":"synthetic_fixture_only","model_retrained":False if self._pattern else None,
+            "receipt_source_fresh":receipts_fresh,
+            "receipt_ids":list(self._records) if receipts_fresh else [],"daily_total":None,
+            "telemetry_state":telemetry,"current_risk":None,
+            "pattern_profiles":self._pattern[0] if pattern_fresh else None,
+            "candidate_revisions":self._pattern[1] if pattern_fresh else None,
+            "pattern_source_at":utc(self._pattern[2]) if pattern_fresh else None,
+            "pattern_source_fresh":pattern_fresh,"pattern_scope":"synthetic_fixture_only","model_retrained":False if pattern_fresh else None,
             "approved_patterns":None,"promoted_models":None,"automatic_containment":False}
 
     def explain(self,principal,record_id,*,now,language="hinglish"):
