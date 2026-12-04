@@ -52,7 +52,8 @@ def _metrics(labels, scores, threshold):
                 positives=int(pos.sum()), negatives=int(neg.sum()))
 
 def evaluate_learning_candidate(train, validation, final, incumbent_validation,
-                                incumbent_final, *, incumbent_threshold, max_fpr=.01):
+                                incumbent_final, *, incumbent_threshold, max_fpr=.01,
+                                feature_contract=None, source_hashes=None):
     """Fit a read-only offline challenger on reviewed labels.
     Final data are evaluation-only; caller must reserve independently sourced
     campaigns before fitting. This does not certify label provenance or novelty.
@@ -91,7 +92,14 @@ def evaluate_learning_candidate(train, validation, final, incumbent_validation,
                    for a in (vy, fy)) and len(groups[2]) >= 2
     improves = (adequate and vm["fpr"] <= max_fpr and fm["fpr"] <= max_fpr
                 and vm["recall"] >= imv["recall"] and fm["recall"] > imf["recall"])
-    return dict(candidate_threshold=threshold, validation=vm, final=fm,
+    artifact=None
+    if feature_contract is not None or source_hashes is not None:
+        from .v2_model_artifact import make_artifact
+        scaler, estimator = challenger.steps[0][1], challenger.steps[1][1]
+        artifact=make_artifact(estimator.coef_[0], estimator.intercept_[0],
+                               scaler.mean_, scaler.scale_, threshold,
+                               feature_contract=feature_contract, source_hashes=source_hashes)
+    return dict(candidate_artifact=artifact, candidate_threshold=threshold, validation=vm, final=fm,
                 incumbent_validation=imv, incumbent_final=imf,
                 minimum_sample_gate=bool(adequate),
                 candidate_status="REVIEW_CANDIDATE" if improves else "NOT_QUALIFIED",
