@@ -9,8 +9,10 @@ from .v2_temporal_attention import compare_attention
 
 def run(paths, manifest, epochs=12):
     datasets=[load_dataset(p) for p in paths]
-    if any(d["metadata"]["window_seconds"]!=10 for d in datasets):
-        raise ValueError("Ten-second graph contract required")
+    cadence={d["metadata"]["window_seconds"] for d in datasets}
+    if len(cadence)!=1 or any(type(v) is not int or not 1<=v<=300 for v in cadence):
+        raise ValueError("A single valid archived graph cadence is required")
+    window_seconds=cadence.pop()
     splits,_=development_examples(datasets,manifest,history=8,horizon=4,stride=12,allow_unknown=True)
     prepared=[]
     for split in splits:
@@ -33,6 +35,8 @@ def run(paths, manifest, epochs=12):
     result=compare_attention(*prepared,epochs=epochs)
     result.update(source_graph_sha256=[hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in paths],
                   manifest=manifest,split_examples=[len(p[0]) for p in prepared],
+                  window_seconds=window_seconds,history_seconds=8*window_seconds,
+                  horizons_seconds=[i*window_seconds for i in range(1,5)],
                   scope="archived state-only diagnostic; not fresh holdout or attack accuracy")
     return result
 
