@@ -17,9 +17,10 @@ class ShadowRegistryTests(unittest.TestCase):
         def cohort(n,offset,prefix):
             y=np.arange(n)%2
             x=(np.where(y==1,2.,-2.)+offset+np.arange(n)*.00001).reshape(-1,1)
-            return x,y,np.array([prefix+str(i%2) for i in range(n)])
+            return x,y,np.array([prefix+str((i//2)%2) for i in range(n)])
         self.final=cohort(240,.09,"f")
         self.report=rehearsal(self.inc,cohort(200,0,"r"),cohort(40,.03,"n"),cohort(240,.06,"v"),self.final,source_hashes=["b"*64])
+        self.assertEqual(self.report["evaluation"]["candidate_status"],"REVIEW_CANDIDATE")
     def test_train_register_restart_restore(self):
         before=self.reg.score_shadow(self.final[0])
         registered=self.reg.register(self.report)
