@@ -112,3 +112,13 @@ A separate CI smoke uses synthetic data only. See https://freetsa.org/index_en.p
 A verified timestamp establishes commitment existence, not independent incident
 provenance, early warning or production qualification. Provider trust/retention
 review and operational clock calibration remain required.
+
+## Separate staging validation
+The additional workflow provisions an ephemeral PostgreSQL 16 service, checks
+real RLS and owner-role rejection, obtains one external timestamp over a
+synthetic salted commitment, and attempts three multilingual questions through
+a CPU-local Ollama model. The model tag and container digest are logged; tag
+selection is not a frozen production model release. These jobs never access
+the live database or user telemetry. Set OLLAMA_NO_CLOUD=1 and disable remote
+model routing before local use. Three question results are a smoke test, not
+the 120-question A1 benchmark. Free service availability is not guaranteed.

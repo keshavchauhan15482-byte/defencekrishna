@@ -1,0 +1,85 @@
+name: Vishnu staging capability validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'garuda_v3/vishnu_*.py'
+      - 'garuda_v3/genesis_v1.py'
+      - 'garuda_v3/pramaan_*.py'
+      - 'garuda_v3/tests/test_vishnu_*.py'
+      - 'garuda_v3/tests/test_genesis_v1.py'
+      - 'garuda_v3/tests/test_pramaan_*.py'
+      - 'deployment/render/vishnu_schema.sql'
+      - 'scripts/vishnu_*'
+      - '.github/workflows/vishnu-staging-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vishnu-staging-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  postgres-isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: vishnu_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture-only-admin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d vishnu_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      VISHNU_TEST_POSTGRES: postgresql://postgres:fixture-only-admin@127.0.0.1:5432/vishnu_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'psycopg[binary]>=3.2,<4'
+      - run: python -m unittest garuda_v3.tests.test_vishnu_pg_integration -v
+  pramaan-external-synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r garuda_v3/requirements-pilot.txt
+      - name: Obtain and verify one synthetic external timestamp
+        run: python -m scripts.vishnu_tsa_smoke "$RUNNER_TEMP/pramaan-synthetic"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pramaan-synthetic-proof
+          path: ${{ runner.temp }}/pramaan-synthetic
+          retention-days: 7
+  local-model-synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Start isolated local model runtime
+        run: |
+          docker pull ollama/ollama:0.11.10
+          docker image inspect ollama/ollama:0.11.10 --format '{{json .RepoDigests}}'
+          docker run -d --name vishnu-model --publish 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 ollama/ollama:0.11.10
+          for n in $(seq 1 30); do
+            if curl --silent --fail --max-time 2 http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 1
+          done
+          docker exec vishnu-model ollama pull qwen2.5:0.5b
+          docker exec vishnu-model ollama list
+      - name: Evaluate real local model on three redacted fixture questions
+        run: python -m scripts.vishnu_llm_smoke
+      - name: Remove local runtime
+        if: always()
+        run: docker rm -f vishnu-model || true
