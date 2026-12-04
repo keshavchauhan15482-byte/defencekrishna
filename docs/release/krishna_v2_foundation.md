@@ -70,3 +70,7 @@ Cloud inference already runs on Render for authenticated, compatible graph expor
 ### Release verification
 
 Run `python -m pytest garuda_v3/tests/test_v2_continual_rehearsal.py -q` and `python -m unittest discover -s tests -p 'test_render_live_relay.py' -v`. Full integration CI also runs these tests. Fresh independent campaigns, validated production learning, authorized packet input, real tenant-specific staging integrations, and independent security review remain externally gated.
+
+## Support-aware forecast stabilization experiment
+
+The archived Phase 2 test was already exposed and is now development-only. This follow-up diagnoses whether training-only feature support and residual limits, followed by validation-only selection of correction strength and support coverage, reduce the attention model's state-error regression. Unfamiliar histories fall back to state persistence, never an invented attack probability. The raw attention scores remain in the report, along with stabilized MSE, learned coverage and explicit gate. No new independent holdout is claimed; the experiment is not eligible for runtime promotion regardless of its result. The existing release model remains unchanged.
