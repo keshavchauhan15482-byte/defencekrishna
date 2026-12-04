@@ -37,9 +37,9 @@ def timestamp(series):
     t=pd.to_datetime(s,format="mixed",utc=True,errors="raise")
     return t.astype("int64").to_numpy(dtype=float)/1e9
 
-def make_windows(frame):
+def make_windows(frame, *, parse_time=timestamp):
     if frame.empty: raise ValueError("Empty capture")
-    start,end=timestamp(frame["StartTime"]),timestamp(frame["LastTime"])
+    start,end=parse_time(frame["StartTime"]),parse_time(frame["LastTime"])
     if not np.isfinite(start).all() or not np.isfinite(end).all() or (end<start).any():
         raise ValueError("Invalid flow start/end chronology")
     n=frame[COLS[2:]].apply(pd.to_numeric,errors="raise").to_numpy(dtype=float)
