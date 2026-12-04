@@ -5,6 +5,7 @@ Not a full Transformer or a deployed detector. Never authorizes enforcement.
 """
 import numpy as np
 from .autograd import Tensor, Adam
+from .v2_support_aware import fit_support, fit_blend, score_blend
 
 def graph_history(x, adj, mask):
     x,adj,mask=np.asarray(x,float),np.asarray(adj,float),np.asarray(mask)
@@ -82,6 +83,7 @@ def compare_attention(train, validation, final, *, epochs=12):
     scale=np.maximum(tr[0].std(axis=(0,1)),1e-5)
     tr,va,te=[((h-center)/scale,last,y) for h,last,y in prepared]
     def mse(p,y): return float(np.mean((p-y)**2))
+    support=fit_support(*tr)
     scores=[]
     for seed in (42,43,44):
         model=TemporalAttention(tr[0].shape[-1],tr[2].shape[-1],seed)
@@ -90,7 +92,10 @@ def compare_attention(train, validation, final, *, epochs=12):
         # Freeze selection on validation; do not promote a worse challenger.
         use_attention=mse(vp,va[2])<mse(va[1][:,None,:],va[2])
         fp=model.forward(te[0],te[1]).data
-        scores.append(dict(seed=seed,validation_attention_mse=mse(vp,va[2]),
+        frozen=fit_blend(support,va[0],va[1],vp,va[2])
+        stabilized=score_blend(support,frozen,te[0],te[1],fp,te[2])
+        scores.append(dict(seed=seed,stabilized_policy=frozen,stabilized_final=stabilized,
+                           validation_attention_mse=mse(vp,va[2]),
                            validation_persistence_mse=mse(va[1][:,None,:],va[2]),
                            final_attention_mse=mse(fp,te[2]),
                            final_persistence_mse=mse(te[1][:,None,:],te[2]),
@@ -99,6 +104,9 @@ def compare_attention(train, validation, final, *, epochs=12):
     # Archived phases are not independent release evidence even if every seed improves.
     all_improve=all(s["validation_selected"]=="attention" and
                     s["final_attention_mse"]<s["final_persistence_mse"] for s in scores)
-    return dict(seeds=scores,scope="offline state forecasting diagnostic; not attack prediction",
+    stabilized_improves=all(s["stabilized_final"]["learned_coverage"]>0 and
+                            s["stabilized_final"]["mse"]<s["final_persistence_mse"] for s in scores)
+    return dict(seeds=scores,stabilized_archive_gate="PASS" if stabilized_improves else "REJECTED",
+                scope="offline state forecasting diagnostic; not attack prediction",
                 archived_state_gate="PASS" if all_improve else "REJECTED",
                 independent_holdout_certified=False, deployment_authorized=False)
