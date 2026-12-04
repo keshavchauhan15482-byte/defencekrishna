@@ -1,0 +1,85 @@
+"""GeNIS composed-scenario state diagnostic, with within-scenario temporal splits.
+
+The publisher reuses component captures across scenarios. Do not pool them as
+independent campaigns. Train each scenario separately, with raw-time embargo.
+No label, endpoint or absolute timestamp is a model feature. No risk claims.
+"""
+import json
+import tempfile
+from pathlib import Path
+from zipfile import ZipFile
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import Ridge
+from sklearn.preprocessing import StandardScaler
+from research_genis_acquire import acquire
+from research_genis_state import COLS, FEATURES, make_windows, sequences
+
+NAMES=tuple(f"scenario-{i}-"+("disrupt" if i<=5 else "authtest") for i in range(1,9))
+PREFIX="3-scenarios/scenarios-10-sec/"
+MD5="7c560f37af540c9e65abae813bdacab4"
+
+def partitions(times, features):
+    # Cut by elapsed time, never reorder or pad absent observations.
+    a,b=int(times[0]),int(times[-1])+1
+    c1=a+int(.6*(b-a))
+    c2=a+int(.8*(b-a))
+    masks=(times<c1,(times>=c1+12)&(times<c2),times>=c2+12)
+    return [sequences(times[m],features[m]) for m in masks]
+
+def evaluate(parts):
+    counts=[len(x) for x,y in parts]
+    if counts[0]<30 or min(counts[1:])<10:
+        return {"status":"INSUFFICIENT_SEQUENCES","counts":counts}
+    (tx,ty),(vx,vy),(fx,fy)=parts
+    f=len(FEATURES)
+    scaler=StandardScaler().fit(tx.reshape(-1,f))
+    def design(x):return scaler.transform(x.reshape(-1,f)).reshape(len(x),-1)
+    def mse(x,y,pred):
+        return float(np.mean(((pred-y)/scaler.scale_)**2))
+    def pred(model,blend,x,y):
+        base=np.broadcast_to(x[:,-1:,:],y.shape)
+        return base if model is None else base+blend*model.predict(design(x)).reshape(y.shape)
+    baseline_val=mse(vx,vy,pred(None,0,vx,vy))
+    best=(baseline_val,0.,0.)
+    chosen=None
+    residual=(ty-tx[:,-1:,:]).reshape(len(tx),-1)
+    for penalty in (1.,10.,100.):
+        model=Ridge(alpha=penalty).fit(design(tx),residual)
+        for blend in (.125,.25,.5,1.):
+            key=(mse(vx,vy,pred(model,blend,vx,vy)),blend,penalty)
+            if key<best:best,chosen=key,model
+    final=pred(chosen,best[1],fx,fy)
+    base=pred(None,0,fx,fy)
+    err=((final-fy)/scaler.scale_)**2
+    base_err=((base-fy)/scaler.scale_)**2
+    return dict(status="EVALUATED",counts=counts,selected_blend=best[1],ridge_penalty=best[2],
+        validation_mse=best[0],validation_persistence_mse=baseline_val,
+        final_mse=float(err.mean()),final_persistence_mse=float(base_err.mean()),
+        horizon_mse=err.mean(axis=(0,2)).tolist(),horizon_persistence_mse=base_err.mean(axis=(0,2)).tolist(),
+        state_gate="PASS" if best[1]>0 and err.mean()<base_err.mean() else "REJECTED")
+
+def run(path):
+    reports={}
+    with ZipFile(path) as z:
+        for name in NAMES:
+            member=PREFIX+name+".csv"
+            info=z.getinfo(member)
+            if info.file_size>768*1024*1024:raise ValueError("Bounded member required")
+            with z.open(info) as f:
+                frame=pd.read_csv(f,usecols=COLS,dtype=str,keep_default_na=False)
+            times,features=make_windows(frame)
+            reports[name]={"rows":len(frame),"windows":len(times),
+                "result":evaluate(partitions(times,features))}
+    scored=[r["result"] for r in reports.values() if r["result"]["status"]=="EVALUATED"]
+    return dict(scope="composed-scenario within-scenario temporal state diagnostic; not independent campaigns",
+        history_seconds=80,horizons_seconds=[10,20,30,40],embargo_seconds=120,scenarios=reports,
+        evaluated_scenarios=len(scored),improved_scenarios=sum(r["state_gate"]=="PASS" for r in scored),
+        independent_qualification=False,deployment_authorized=False)
+
+if __name__=="__main__":
+    with tempfile.TemporaryDirectory(prefix="genis-scenario-") as tmp:
+        folder=Path(tmp)
+        audit=acquire("3-scenarios.zip",MD5,550*1024*1024,folder)
+        print(json.dumps({k:v for k,v in audit.items() if k!="csv_schema_samples"},indent=2),flush=True)
+        print(json.dumps(run(folder/"3-scenarios.zip"),indent=2,allow_nan=False),flush=True)
