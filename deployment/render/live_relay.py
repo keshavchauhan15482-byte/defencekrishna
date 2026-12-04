@@ -403,9 +403,38 @@ class RelayHandler(BaseHTTPRequestHandler):
 class RelayServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, address, state):
+    def __init__(self, address, state, *, max_workers=32, socket_timeout=15):
+        if type(max_workers) is not int or not 1 <= max_workers <= 128:
+            raise ValueError("Bounded relay worker capacity required")
+        if type(socket_timeout) is not int or not 1 <= socket_timeout <= 60:
+            raise ValueError("Bounded relay socket timeout required")
+        self._slots = threading.BoundedSemaphore(max_workers)
+        self._socket_timeout = socket_timeout
         super().__init__(address, RelayHandler)
         self.state = state
+
+    def get_request(self):
+        request, address = super().get_request()
+        request.settimeout(self._socket_timeout)
+        return request, address
+
+    def process_request(self, request, address):
+        # Per-process capacity guard, not distributed denial-of-service protection.
+        # Do not spawn unbounded worker threads or parse untrusted HTTP at capacity.
+        if not self._slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, address)
+        except BaseException:
+            self._slots.release()
+            raise
+
+    def process_request_thread(self, request, address):
+        try:
+            super().process_request_thread(request, address)
+        finally:
+            self._slots.release()
 
 
 def main():
