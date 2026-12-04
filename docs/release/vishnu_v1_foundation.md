@@ -30,3 +30,14 @@ witness for Pramaan, supervised Genesis integration and fresh model evidence.
 A1 120-question human-reviewed multilingual benchmark, A2 1,000 routine requests,
 A3 end-to-end isolation, A4/A5 forecasting, A6 learning and A7 30-day pilot
 remain unqualified. No claim of complete PRD delivery or autonomous authority.
+
+## Local correction journal
+PRD pp. 5, 11 and 15: typed correction request against an exact evidence digest,
+atomic request + audit insert, idempotent key scoped by tenant, source access
+rechecked on every read. A correction stays AWAITING_REVIEW and does not change
+source evidence or train a model. The SQLite journal is a development rehearsal,
+not PostgreSQL or an independently tamper-evident audit store. No public route.
+The reader still uses caller-supplied trusted identity, not production auth.
+Six focused tests cover persistence, duplicate requests, atomic rollback,
+isolation, role checks and invalid/stale input. Reviewer approval and supersession,
+retention, audit anchoring and real source integration remain pending.
