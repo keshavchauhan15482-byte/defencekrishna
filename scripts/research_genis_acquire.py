@@ -63,6 +63,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="genis-acquisition-") as tmp:
         for name,digest,limit in FILES:
             result["archives"].append(acquire(name,digest,limit,Path(tmp)))
-    print(json.dumps(result,indent=2,allow_nan=False))
+        print(json.dumps(result,indent=2,allow_nan=False),flush=True)
+        from research_genis_state import run
+        print(json.dumps(run(Path(tmp)/"2-flows.zip"),indent=2,allow_nan=False),flush=True)
 
 if __name__=="__main__":main()
