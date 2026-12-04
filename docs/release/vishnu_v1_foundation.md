@@ -67,3 +67,13 @@ Source snapshot age and forecast expiry are now rechecked at briefing/citation
 time, not only at reader construction. Two regression tests cover expiry inside
 the reader lifetime. Telemetry status remains a bounded shadow snapshot, not a
 current risk score.
+
+## Typed answer contract and case context
+A prospective language planner can select only a fixed read-only intent and an
+existing receipt ID from a bounded redacted packet. The server rejects arbitrary
+facts, action types, fabricated citations, silent case changes and identity
+changes. All displayed counts and citations are assembled from authorized records;
+fallback remains explicitly RECORD_VIEWER_NO_LLM. Seven tests cover scope,
+freshness, hallucinated IDs and claims, and context binding. No actual provider
+call, arbitrary question understanding, production authentication or external
+processing authorization is implemented. A1 remains unqualified.
