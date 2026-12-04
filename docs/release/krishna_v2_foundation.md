@@ -1,0 +1,38 @@
+# Krishna 2.0: foundation tranche
+
+This additive branch does not replace the active model bundle, existing response
+authorization, production dashboard, or deployed gateway. Sarthi PR is separate.
+
+| Workstream | Implemented in this tranche | Remaining acceptance criteria |
+|---|---|---|
+| Garuda | Matched, masked, campaign-macro state-rollout comparison per 10/20/30/40s horizon | Train and freeze temporal GNN/Transformer challengers; fresh campaign evaluation; incremental risk benefit over equal-history models; verified lead time; fresh authorized telemetry |
+| Krishna | Offline logistic challenger with disjoint declared campaign IDs, train-only scaler, validation-only threshold and final comparison | Independently reviewed labels and provenance, drift monitoring, continual-learning replay, poisoning controls, model registry, rollback rehearsal, fresh multi-seed qualification |
+| Arjuna | Existing policy behavior deliberately unchanged | Authorized staging gateway integration, rate-limit/API regression and availability checks |
+| Sudarshan | Existing authorization behavior deliberately unchanged | Recovery and scoped isolation rehearsal; independent assessment |
+| Digital twin | Declared service dependency availability scenario | Tenant-bound inventory, observed topology, dashboard, validated impact model |
+| Pilot | Read-only observation gate for timestamp ordering, freshness, support, audit, recovery and tenant isolation | Source authenticated by runtime; measured uptime; backup/restore; independent security review |
+
+Run focused tests from repository root:
+```sh
+python -m pytest garuda_v3/tests/test_v2_foundation.py -q
+```
+
+Tests use synthetic fixtures only. Identifiers do not certify independent data
+provenance; fixture results must not be used as detection or forecasting evidence.
+The learning candidate is a research diagnostic, not the active GNN or an
+automatic rule/model publisher. The service twin models availability dependencies,
+not real network traffic. Pilot flags must come from verified evidence before
+any readiness statement. No new permissions or enforcement paths are introduced.
+
+## Release gates
+
+- Reserve untouched independent sources before training; record hashes, split IDs,
+  feature contracts, model versions and thresholds.
+- Report recall and false positive rate separately per relevant campaign/family;
+  target >=90% recall and <=1% FPR, with uncertainty and adequate independent events.
+- Compare learned rollouts with persistence and history-only risk heads on matched
+  examples; do not interpret a state MSE gain as an early-warning guarantee.
+- Keep unsupported telemetry advisory and retain existing authorization.
+- Record backup/restore, data retention and tenant-isolation evidence before pilot.
+- Verify current cloud database backup and expiry before any storage migration.
+- No claim of always-on free hosting, universal zero-day defense or pilot certification.
