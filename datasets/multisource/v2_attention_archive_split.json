@@ -1,0 +1,11 @@
+{
+  "development": [
+    "cicapt_phase1"
+  ],
+  "test": [
+    "cicapt_phase2"
+  ],
+  "development_fraction": 0.7,
+  "embargo_windows": 12,
+  "purpose": "Previously exposed CICAPT phase archive, development diagnostic only; not independent release certification"
+}

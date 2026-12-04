@@ -55,6 +55,10 @@ jobs:
         run: |
           task_tmp=$(mktemp -d "$RUNNER_TEMP/krishna-tests.XXXXXX")
           TMPDIR="$task_tmp" PYTEST_DEBUG_TEMPROOT="$task_tmp" python -m pytest garuda_v3/tests -q
+      - name: V2 archived attention diagnostic
+        run: |
+          python -m garuda_v3.v2_attention_experiment --graphs datasets/multisource/graphs/cicapt_phase1.npz datasets/multisource/graphs/cicapt_phase2.npz --manifest datasets/multisource/v2_attention_archive_split.json --epochs 6 --output "$RUNNER_TEMP/v2-attention-report.json"
+          cat "$RUNNER_TEMP/v2-attention-report.json"
       - name: Bundled PCAP preparation and real state inference
         run: PYTHONPATH=. python tests/test_bundled_pcap_smoke.py
       - name: NTRO data integrity regression
