@@ -18,7 +18,10 @@ class ShadowRegistryTests(unittest.TestCase):
             y=np.arange(n)%2
             x=(np.where(y==1,2.,-2.)+offset+np.arange(n)*.00001).reshape(-1,1)
             return x,y,np.array([prefix+str((i//2)%2) for i in range(n)])
-        self.final=cohort(240,.09,"f")
+        # Positive offset in the final cohort shifts every negative above the
+        # validation threshold. Use a lower-offset positive-control cohort;
+        # separately verify rejection of the shifted negative-control cohort.
+        self.final=cohort(240,-.09,"f")
         self.report=rehearsal(self.inc,cohort(200,0,"r"),cohort(40,.03,"n"),cohort(240,.06,"v"),self.final,source_hashes=["b"*64])
         self.assertEqual(self.report["evaluation"]["candidate_status"],"REVIEW_CANDIDATE")
     def test_train_register_restart_restore(self):
@@ -34,6 +37,17 @@ class ShadowRegistryTests(unittest.TestCase):
         np.testing.assert_array_equal(before["scores"],after["scores"])
         self.assertFalse(after["promotion_authorized"])
         self.assertEqual([r["action"] for r in reopened.history()],["INITIALIZE","SHADOW_SELECT","ROLLBACK"])
+    def test_reject_distribution_shift(self):
+        x,y,g=self.final
+        shifted=(x+.18,y,g)
+        # Exercise the actual gate via a fresh rehearsal, not a forged report.
+        def cohort(n,offset,prefix):
+            y=np.arange(n)%2
+            x=(np.where(y==1,2.,-2.)+offset+np.arange(n)*.00001).reshape(-1,1)
+            return x,y,np.array([prefix+str((i//2)%2) for i in range(n)])
+        report=rehearsal(self.inc,cohort(200,0,"r"),cohort(40,.03,"n"),cohort(240,.06,"v"),shifted,source_hashes=["b"*64])
+        self.assertEqual(report["evaluation"]["candidate_status"],"NOT_QUALIFIED")
+        with self.assertRaises(ValueError):self.reg.register(report)
     def test_reject_failed_candidate(self):
         bad=copy.deepcopy(self.report);bad["evaluation"]["candidate_status"]="NOT_QUALIFIED"
         with self.assertRaises(ValueError):self.reg.register(bad)
