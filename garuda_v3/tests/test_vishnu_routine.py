@@ -1,4 +1,5 @@
 import tempfile
+import sqlite3
 import unittest
 from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -37,3 +38,11 @@ class RoutineTests(unittest.TestCase):
     def test_grant_id_cannot_change_budget(self):
         self.submit()
         self.assertEqual(self.submit("r2","fixture:8",grant=dict(self.g,max_tickets=2))["reason"],"grant_identity_conflict")
+
+    def test_request_receipt_failure_rolls_back_ticket(self):
+        with sqlite3.connect(self.queue.path) as c:
+            c.execute("CREATE TRIGGER reject_receipt BEFORE INSERT ON vishnu_routine_requests BEGIN SELECT RAISE(ABORT,'fixture failure'); END")
+        with self.assertRaises(sqlite3.IntegrityError):self.submit()
+        with sqlite3.connect(self.queue.path) as c:
+            for table in ("vishnu_routine_tickets","vishnu_routine_grants","vishnu_routine_requests"):
+                self.assertEqual(c.execute("SELECT COUNT(*) FROM "+table).fetchone()[0],0)

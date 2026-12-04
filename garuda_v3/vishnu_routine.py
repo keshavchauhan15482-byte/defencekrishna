@@ -89,5 +89,5 @@ class RoutineQueue:
                 tid=cur.lastrowid;created=True
             else:tid=ticket["id"]
             c.execute("INSERT OR IGNORE INTO vishnu_routine_grants VALUES(?,?,?)",(p.tenant,grant["grant_id"],gd))
-            c.execute("INSERT INTO vishnu_routine_requests VALUES(?,?,?,?,?,?)",(p.tenant,request_id,p.actor,gd,ed,tid,current))
+            c.execute("INSERT INTO vishnu_routine_requests(tenant,request_id,actor,grant_digest,evidence_sha256,ticket_id,created_at) VALUES(?,?,?,?,?,?,?)",(p.tenant,request_id,p.actor,gd,ed,tid,current))
         return dict(out,ticket_id=tid,effect_created=created,reason="ticket_created" if created else "duplicate_grouped",elapsed_seconds=time.perf_counter()-start)
