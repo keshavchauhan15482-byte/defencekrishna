@@ -31,7 +31,10 @@ class V2FoundationTests(unittest.TestCase):
             return x,y,np.array([prefix+"1"]*80+[prefix+"2"]*80)
         incumbent=np.zeros(len(y))
         result=evaluate_learning_candidate(cohort("t"),cohort("v"),cohort("f"),
-                                            incumbent,incumbent,incumbent_threshold=.5)
+                                            incumbent,incumbent,incumbent_threshold=.5,
+                                            feature_contract="fixture-v1",source_hashes=["a"*64])
+        from garuda_v3.v2_model_artifact import scores
+        self.assertEqual(scores(result["candidate_artifact"],x).shape,y.shape)
         self.assertEqual(result["candidate_status"],"REVIEW_CANDIDATE")
         self.assertFalse(result["promotion_authorized"])
         with self.assertRaises(ValueError):
