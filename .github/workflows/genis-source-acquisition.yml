@@ -1,0 +1,20 @@
+name: GeNIS source acquisition audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/research_genis_acquire.py
+      - .github/workflows/genis-source-acquisition.yml
+permissions:
+  contents: read
+jobs:
+  source-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify source checksums and inspect CSV schemas
+        run: python scripts/research_genis_acquire.py
