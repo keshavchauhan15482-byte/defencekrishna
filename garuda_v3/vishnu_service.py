@@ -175,6 +175,9 @@ def main():
     from wsgiref.simple_server import WSGIRequestHandler
     class Quiet(WSGIRequestHandler):
         def log_message(self,*args):pass
-    with make_server("127.0.0.1",port,WorkspaceApp(accounts,source,port=port,model=os.environ.get("VISHNU_LOCAL_MODEL") or None,proactive=proactive),handler_class=Quiet) as server:
+    model=os.environ.get("VISHNU_LOCAL_MODEL") or None
+    if model and os.environ.get("VISHNU_EXPERIMENTAL_LLM")!="1":
+        raise PermissionError("No model is language-qualified; experimental opt-in required")
+    with make_server("127.0.0.1",port,WorkspaceApp(accounts,source,port=port,model=model,proactive=proactive),handler_class=Quiet) as server:
         server.serve_forever()
 if __name__=="__main__":main()

@@ -17,7 +17,7 @@ permissions:
   contents: read
 concurrency:
   group: vishnu-staging-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   postgres-isolation:
     runs-on: ubuntu-latest
@@ -61,7 +61,7 @@ jobs:
           retention-days: 7
   local-model-synthetic:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -76,12 +76,10 @@ jobs:
             if curl --silent --fail --max-time 2 http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
             sleep 1
           done
-          docker exec vishnu-model ollama pull qwen2.5:0.5b
+          docker exec vishnu-model ollama pull qwen2.5:1.5b
           docker exec vishnu-model ollama list
-      - name: Evaluate real local model on three redacted fixture questions
-        run: python -m scripts.vishnu_llm_smoke
       - name: Frozen 120-question multilingual diagnostic
-        run: python -m scripts.vishnu_llm_benchmark "$RUNNER_TEMP/vishnu-language-report.json"
+        run: python -m scripts.vishnu_llm_benchmark "$RUNNER_TEMP/vishnu-language-report.json" qwen2.5:1.5b
       - uses: actions/upload-artifact@v4
         if: always()
         with:

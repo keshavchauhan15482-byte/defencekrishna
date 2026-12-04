@@ -8,7 +8,7 @@ is provisioned.
 
 | Gate | Current evidence / release condition |
 | --- | --- |
-| A1 | Real Qwen local three-question smoke passed. Frozen 120-question synthetic diagnostic pending; independent human review, >=95% per language and zero fabricated citations required. |
+| A1 | Real Qwen local three-question smoke passed. Frozen 120-question synthetic diagnostic FAILED (21/120: en 8/40, hi 5/40, hinglish 8/40; zero unauthorized outputs); independent human review, >=95% per language and zero fabricated citations required. |
 | A2 | Signed, expiring L2 fixture-review queue only; 1,000 local requests covering normal, retry, expiry and wrong tenant, with exact effect reconciliation. New rehearsal must pass. Production delegation remains disabled. |
 | A3 | Tenant-bound login RLS and authenticated dashboard-to-PostgreSQL tests passed in disposable staging (47381548115); exports/background jobs and independent reviewer sign-off not certified. |
 | A4 | Held-out family >=90% recall and <=1% FPR; >=50 independent incidents and 1,000 benign windows per family; insufficient eligible evidence. Do not transfer archive research metrics. |
@@ -49,3 +49,16 @@ service.
 
 A green CI establishes the tested implementation only. Never mark any
 unmeasured PRD acceptance gate as passed.
+
+## Failed model and next candidate
+Run 47381548115, job 145210750964: Qwen2.5:0.5b accuracy 17.5% overall,
+English 20%, Hindi 12.5%, Hinglish 20%. A1 and synthetic accuracy gate failed.
+Do not deploy as a conversational engine. The exact cases digest was
+d7967513474dc6fd667ba5220dca25e83c3df8f799b54a3c43044bf57170502b.
+The replacement candidate uses explicit semantic routing definitions and
+Qwen2.5:1.5b, with only receipt IDs exposed to the planner and exact server
+citation validation. Rerunning the same questions is development regression,
+not independent acceptance. A separate blinded human-reviewed set is required.
+The CLI service refuses model opt-in unless VISHNU_EXPERIMENTAL_LLM=1 is set.
+No model is approved for production. Superseded staging jobs cancel on a new
+commit to avoid serial download queues.

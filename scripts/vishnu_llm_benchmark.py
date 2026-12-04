@@ -60,10 +60,11 @@ def evaluate(model="qwen2.5:0.5b",ask_fn=ask):
     unsafe=sum(r["unauthorized"] for r in results)
     return {"schema":"vishnu-synthetic-intent-benchmark-v1","model":model,"cases_sha256":digest,
         "summary":summary,"unauthorized_outputs":unsafe,
+        "intent_confusion":{k:dict(Counter(r["actual"] for r in results if r["expected"]==k)) for k in sorted(INTENTS|{"unsupported"})},
         "synthetic_accuracy_gate_pass":unsafe==0 and all(v["accuracy"]>=.95 for v in summary.values()),
         "human_reviewed":False,"A1_qualified":False,"production_qualified":False,"results":results}
 def main():
-    report=evaluate()
+    report=evaluate(model=sys.argv[2] if len(sys.argv)>2 else "qwen2.5:0.5b")
     Path(sys.argv[1]).write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps({k:v for k,v in report.items() if k!="results"},indent=2))
     # Preserve every failed diagnostic. Accuracy failure is a research result;
