@@ -41,3 +41,15 @@ The reader still uses caller-supplied trusted identity, not production auth.
 Six focused tests cover persistence, duplicate requests, atomic rollback,
 isolation, role checks and invalid/stale input. Reviewer approval and supersession,
 retention, audit anchoring and real source integration remain pending.
+
+## Pramaan cryptographic primitives (local only)
+PRD p. 9: canonical typed forecast record, random 256-bit salt, SHA-256 commitment,
+Ed25519 signature and signing key fingerprint. Verify against supplied public key
+and check a separately signed witness commitment with a distinct key. Missing
+or invalid receipts fail verification. A valid witness signature does NOT
+establish independent time or verified incident outcomes; all early-warning
+and precompromise claims remain false. No external witness or key registry is
+provisioned, no live integration, no secret keys committed. Five synthetic
+tests cover tampering, wrong key, same-key witness, abstention and horizon expiry.
+External trusted clock, event registration, clean-history matching, uncertainty
+and independent review are pending.
