@@ -8,13 +8,14 @@ on:
       - scripts/test_research_genis_state.py
       - scripts/research_genis_scenario.py
       - scripts/test_research_genis_scenario.py
+      - scripts/test_research_genis_acquire.py
       - .github/workflows/genis-source-acquisition.yml
 permissions:
   contents: read
 jobs:
   source-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,5 +27,21 @@ jobs:
         run: python scripts/test_research_genis_state.py
       - name: Test within-scenario embargo and model selection
         run: python scripts/test_research_genis_scenario.py
-      - name: Verify scenario archive and evaluate temporal diagnostic
-        run: python scripts/research_genis_scenario.py
+      - name: Test verified archive cache and incomplete downloads
+        run: python scripts/test_research_genis_acquire.py
+      - name: Restore official public archive cache
+        id: genis-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/genis-verified/3-scenarios.zip
+          key: genis-v1-scenario-8a56adc70d4400786b774012c69af1d5264d6733986d5a6d5d500e66b57cf246
+      - name: Acquire or reverify pinned archive
+        run: python scripts/research_genis_scenario.py --archive-dir "$RUNNER_TEMP/genis-verified" --acquire-only
+      - name: Cache verified official public archive before evaluation
+        if: steps.genis-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/genis-verified/3-scenarios.zip
+          key: genis-v1-scenario-8a56adc70d4400786b774012c69af1d5264d6733986d5a6d5d500e66b57cf246
+      - name: Evaluate temporal diagnostic
+        run: python scripts/research_genis_scenario.py --archive-dir "$RUNNER_TEMP/genis-verified" --evaluate-only

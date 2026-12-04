@@ -7,13 +7,14 @@ No label, endpoint or absolute timestamp is a model feature. No risk claims.
 import json
 import hashlib
 import tempfile
+import argparse
 from pathlib import Path
 from zipfile import ZipFile
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import Ridge
 from sklearn.preprocessing import StandardScaler
-from research_genis_acquire import acquire
+from research_genis_acquire import acquire, verify_archive
 from research_genis_state import COLS, FEATURES, make_windows, sequences
 
 NAMES=tuple(f"scenario-{i}-"+("disrupt" if i<=5 else "authtest") for i in range(1,9))
@@ -99,9 +100,27 @@ def run(path):
         evaluated_scenarios=len(scored),improved_scenarios=sum(r["state_gate"]=="PASS" for r in scored),
         independent_qualification=False,deployment_authorized=False)
 
-if __name__=="__main__":
-    with tempfile.TemporaryDirectory(prefix="genis-scenario-") as tmp:
-        folder=Path(tmp)
-        audit=acquire("3-scenarios.zip",MD5,550*1024*1024,folder)
-        print(json.dumps({k:v for k,v in audit.items() if k!="csv_schema_samples"},indent=2),flush=True)
-        print(json.dumps(run(folder/"3-scenarios.zip"),indent=2,allow_nan=False),flush=True)
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--archive-dir",type=Path)
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument("--acquire-only",action="store_true")
+    mode.add_argument("--evaluate-only",action="store_true")
+    args=parser.parse_args()
+    if (args.acquire_only or args.evaluate_only) and args.archive_dir is None:
+        parser.error("--archive-dir required for split execution")
+    def execute(folder):
+        path=folder/"3-scenarios.zip"
+        if not args.evaluate_only:
+            audit=acquire(path.name,MD5,550*1024*1024,folder,expected_sha256=SHA256)
+            print(json.dumps({k:v for k,v in audit.items() if k!="csv_schema_samples"},indent=2),flush=True)
+        if not args.acquire_only:
+            verify_archive(path,MD5,550*1024*1024,SHA256)
+            print(json.dumps(run(path),indent=2,allow_nan=False),flush=True)
+    if args.archive_dir is not None:
+        execute(args.archive_dir)
+    else:
+        with tempfile.TemporaryDirectory(prefix="genis-scenario-") as tmp:
+            execute(Path(tmp))
+
+if __name__=="__main__":main()

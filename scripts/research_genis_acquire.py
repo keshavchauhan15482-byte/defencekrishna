@@ -1,15 +1,15 @@
 """Bounded acquisition/schema audit of a candidate public research dataset.
 
 No training, live traffic, payload execution, or production state changes.
-Keep raw archives in ephemeral runner storage; emit aggregate metadata only.
+Only official public archives may be cached; emit aggregate metadata only.
 """
 import csv
 import hashlib
-import io
 import json
 from pathlib import Path
 import tempfile
 import time
+import os
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
@@ -19,23 +19,48 @@ FILES=(
     ("2-flows.zip","063b7a2ec6e6b73cc302151d2b3ba6d7",450*1024*1024),
 )
 
-def acquire(name, expected_md5, limit, folder):
-    path=folder/name
+def verify_archive(path, expected_md5, limit, expected_sha256=None):
     md5,sha=hashlib.md5(),hashlib.sha256()
     total=0
-    deadline=time.monotonic()+240
-    request=Request(BASE+name+"?download=1",headers={"User-Agent":"Krishna-Research-Provenance/1.0"})
-    with urlopen(request,timeout=30) as response,path.open("xb") as f:
-        while True:
-            if time.monotonic()>deadline:
-                raise TimeoutError("Acquisition time budget exceeded")
-            data=response.read(1024*1024)
-            if not data:break
+    with path.open("rb") as f:
+        for data in iter(lambda:f.read(1024*1024),b""):
             total+=len(data)
             if total>limit:raise ValueError("Archive exceeds acquisition budget")
-            md5.update(data);sha.update(data);f.write(data)
+            md5.update(data);sha.update(data)
     if md5.hexdigest()!=expected_md5:
         raise ValueError("Published archive checksum mismatch")
+    if expected_sha256 is not None and sha.hexdigest()!=expected_sha256:
+        raise ValueError("Frozen archive SHA256 mismatch")
+    return total,sha.hexdigest()
+
+def acquire(name, expected_md5, limit, folder, *, expected_sha256=None, deadline_seconds=600):
+    if Path(name).name!=name or not name.endswith(".zip"):
+        raise ValueError("Expected a plain archive filename")
+    if not 1<=deadline_seconds<=600:raise ValueError("Invalid acquisition time budget")
+    folder.mkdir(parents=True,exist_ok=True)
+    path=folder/name
+    cache_hit=path.is_file()
+    if not cache_hit:
+        # Incomplete transfers are never visible as completed archives.
+        partial=folder/(name+".partial")
+        total=0
+        deadline=time.monotonic()+deadline_seconds
+        request=Request(BASE+name+"?download=1",headers={"User-Agent":"Krishna-Research-Provenance/1.0"})
+        try:
+            with urlopen(request,timeout=45) as response,partial.open("xb") as f:
+                while True:
+                    if time.monotonic()>deadline:
+                        raise TimeoutError("Acquisition time budget exceeded")
+                    data=response.read(1024*1024)
+                    if not data:break
+                    total+=len(data)
+                    if total>limit:raise ValueError("Archive exceeds acquisition budget")
+                    f.write(data)
+            verify_archive(partial,expected_md5,limit,expected_sha256)
+            os.replace(partial,path)
+        finally:
+            partial.unlink(missing_ok=True)
+    total,sha256=verify_archive(path,expected_md5,limit,expected_sha256)
     with ZipFile(path) as z:
         files=[m for m in z.infolist() if not m.is_dir()]
         if not files or len(files)>10000:
@@ -52,7 +77,7 @@ def acquire(name, expected_md5, limit, folder):
                 members.append({"name":m.filename,"bytes":m.file_size,
                     "columns":len(header),"header_sha256":hashlib.sha256(line).hexdigest(),
                     "header_fields":header[:200]})
-        return dict(file=name,bytes=total,sha256=sha.hexdigest(),published_md5_verified=True,
+        return dict(file=name,bytes=total,sha256=sha256,cache_hit=cache_hit,published_md5_verified=True,
                     archive_members=len(files),csv_members=len(members),
                     total_uncompressed_bytes=sum(m.file_size for m in files),
                     csv_schema_samples=members[:12])
