@@ -96,3 +96,19 @@ rejects privileged or owner roles and reads only a fresh tenant-scoped snapshot
 inside a read-only transaction. A DBA must review and apply migration, provision
 least-privilege roles and authorize ingestion before deployment. No live DB was
 modified. No tenant identity can be inferred from the existing viewer token.
+
+## Genesis and external Pramaan integration
+Genesis freezes the incumbent and four cohort digests in an Ed25519-approved,
+tenant-scoped expiring job manifest. A local SQLite job ledger prevents duplicate
+training and retains failed attempts. The existing actual offline rehearsal
+trains a challenger and checks rollback; bounded rows/features and <=25% reviewed
+new rows apply. Reviewer key trust and cohort provenance must be established
+outside the job. No live model write or promotion authority.
+
+Pramaan supports FreeTSA RFC3161 via fixed HTTPS endpoints, 2026-12-04 published
+certificate SHA256 pins, bounded responses, OpenSSL verification of nonce-bound
+query and exact signed commitment digest. Only a digest is sent externally.
+A separate CI smoke uses synthetic data only. See https://freetsa.org/index_en.php.
+A verified timestamp establishes commitment existence, not independent incident
+provenance, early warning or production qualification. Provider trust/retention
+review and operational clock calibration remain required.
