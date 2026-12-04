@@ -1,0 +1,41 @@
+{
+  "source_commit": "db3b76b9b499d8cbd4b58c20ccc8c42c7aa6a670",
+  "source_run": 47373748539,
+  "source_job": 145183257290,
+  "counts": [
+    1038,
+    325,
+    350
+  ],
+  "macro_model_mse": 1.186631054852906,
+  "macro_persistence_mse": 1.5547878472154522,
+  "improvement_pct": 23.678908541888642,
+  "horizons": [
+    {
+      "seconds": 10,
+      "model_mse": 1.9036544040882282,
+      "persistence_mse": 1.1261189738417732,
+      "improvement_pct": -69.0455847301711
+    },
+    {
+      "seconds": 20,
+      "model_mse": 0.7170308016669106,
+      "persistence_mse": 1.2506411599748946,
+      "improvement_pct": 42.66694359545112
+    },
+    {
+      "seconds": 30,
+      "model_mse": 1.0890469168892403,
+      "persistence_mse": 1.6832514815319393,
+      "improvement_pct": 35.30099757297758
+    },
+    {
+      "seconds": 40,
+      "model_mse": 1.0367920967672448,
+      "persistence_mse": 2.1591397735132016,
+      "improvement_pct": 51.981242275934314
+    }
+  ],
+  "independent_qualification": false,
+  "deployment_authorized": false
+}
