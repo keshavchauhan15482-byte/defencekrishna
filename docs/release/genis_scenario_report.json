@@ -1,0 +1,267 @@
+{
+  "scope": "composed-scenario within-scenario temporal state diagnostic; not independent campaigns",
+  "archive_sha256": "8a56adc70d4400786b774012c69af1d5264d6733986d5a6d5d500e66b57cf246",
+  "time_basis": "source-local same-day scenario clock; not UTC or receipt time",
+  "history_seconds": 80,
+  "horizons_seconds": [
+    10,
+    20,
+    30,
+    40
+  ],
+  "embargo_seconds": 120,
+  "scenarios": {
+    "scenario-1-disrupt": {
+      "rows": 107019,
+      "windows": 2854,
+      "result": {
+        "status": "EVALUATED",
+        "counts": [
+          125,
+          39,
+          47
+        ],
+        "selected_blend": 1,
+        "ridge_penalty": 10,
+        "validation_mse": 1.4025581397891709,
+        "validation_persistence_mse": 3.018611198904772,
+        "final_mse": 1.624913436979358,
+        "final_persistence_mse": 1.8186463262172587,
+        "horizon_mse": [
+          3.198438328869251,
+          0.879568835817087,
+          1.11303566754193,
+          1.3086109156891648
+        ],
+        "horizon_persistence_mse": [
+          1.1691782121353154,
+          1.7078141962650484,
+          1.7970153669492788,
+          2.600577529519395
+        ],
+        "state_gate": "PASS"
+      }
+    },
+    "scenario-2-disrupt": {
+      "rows": 208783,
+      "windows": 2882,
+      "result": {
+        "status": "EVALUATED",
+        "counts": [
+          143,
+          42,
+          46
+        ],
+        "selected_blend": 0.5,
+        "ridge_penalty": 10,
+        "validation_mse": 2.1593012593336005,
+        "validation_persistence_mse": 2.64394327555185,
+        "final_mse": 1.3904611096730248,
+        "final_persistence_mse": 1.8470392881509576,
+        "horizon_mse": [
+          0.7127919193333652,
+          0.8977891375169903,
+          2.0486483361514907,
+          1.9026150456902537
+        ],
+        "horizon_persistence_mse": [
+          1.2654103581540788,
+          1.0755675778804155,
+          2.2285485516947277,
+          2.8186306648746084
+        ],
+        "state_gate": "PASS"
+      }
+    },
+    "scenario-3-disrupt": {
+      "rows": 430414,
+      "windows": 2854,
+      "result": {
+        "status": "EVALUATED",
+        "counts": [
+          125,
+          39,
+          47
+        ],
+        "selected_blend": 1,
+        "ridge_penalty": 10,
+        "validation_mse": 1.4025581397891713,
+        "validation_persistence_mse": 3.018611198904772,
+        "final_mse": 2.4530032849708103,
+        "final_persistence_mse": 2.4169866519786787,
+        "horizon_mse": [
+          5.643377284111546,
+          1.0375622067291952,
+          2.1085245356777076,
+          1.0225491133647937
+        ],
+        "horizon_persistence_mse": [
+          1.043057377637498,
+          1.2788443545491976,
+          3.4444911473255835,
+          3.901553728402439
+        ],
+        "state_gate": "REJECTED"
+      }
+    },
+    "scenario-4-disrupt": {
+      "rows": 430408,
+      "windows": 2854,
+      "result": {
+        "status": "EVALUATED",
+        "counts": [
+          125,
+          39,
+          47
+        ],
+        "selected_blend": 1,
+        "ridge_penalty": 10,
+        "validation_mse": 1.4025581397891713,
+        "validation_persistence_mse": 3.018611198904772,
+        "final_mse": 1.731069810477268,
+        "final_persistence_mse": 2.9322598722868003,
+        "horizon_mse": [
+          3.266025238685112,
+          1.0238929993856687,
+          1.515025231149614,
+          1.1193357726886768
+        ],
+        "horizon_persistence_mse": [
+          2.060798808807023,
+          2.9661143965839583,
+          3.0285693989680973,
+          3.6735568847881237
+        ],
+        "state_gate": "PASS"
+      }
+    },
+    "scenario-5-disrupt": {
+      "rows": 430411,
+      "windows": 2937,
+      "result": {
+        "status": "EVALUATED",
+        "counts": [
+          139,
+          49,
+          23
+        ],
+        "selected_blend": 1,
+        "ridge_penalty": 10,
+        "validation_mse": 0.965661954406629,
+        "validation_persistence_mse": 1.5488601332134104,
+        "final_mse": 0.4758477804100667,
+        "final_persistence_mse": 0.7869562842492855,
+        "horizon_mse": [
+          0.4759725818608348,
+          0.48451301340634795,
+          0.3934199850310965,
+          0.5494855413419873
+        ],
+        "horizon_persistence_mse": [
+          0.739407181020244,
+          0.9949452515998081,
+          0.5084002110130964,
+          0.9050724933639939
+        ],
+        "state_gate": "PASS"
+      }
+    },
+    "scenario-6-authtest": {
+      "rows": 47263,
+      "windows": 2856,
+      "result": {
+        "status": "EVALUATED",
+        "counts": [
+          125,
+          40,
+          47
+        ],
+        "selected_blend": 1,
+        "ridge_penalty": 100,
+        "validation_mse": 2.05457179731569,
+        "validation_persistence_mse": 3.8080926319517117,
+        "final_mse": 0.5506596289723333,
+        "final_persistence_mse": 0.8364042479354591,
+        "horizon_mse": [
+          0.6478514857591081,
+          0.40943826698613117,
+          0.5137702114889885,
+          0.6315785516551049
+        ],
+        "horizon_persistence_mse": [
+          1.051120913566868,
+          0.6915933968567688,
+          0.6646456613481216,
+          0.9382570199700777
+        ],
+        "state_gate": "PASS"
+      }
+    },
+    "scenario-7-authtest": {
+      "rows": 41902,
+      "windows": 2866,
+      "result": {
+        "status": "EVALUATED",
+        "counts": [
+          128,
+          38,
+          46
+        ],
+        "selected_blend": 1,
+        "ridge_penalty": 10,
+        "validation_mse": 1.2367171240671637,
+        "validation_persistence_mse": 2.4728017120079615,
+        "final_mse": 0.6750489957751051,
+        "final_persistence_mse": 1.1427456003881482,
+        "horizon_mse": [
+          0.5584337580350844,
+          0.5309685577516229,
+          0.5636990048740256,
+          1.0470946624396873
+        ],
+        "horizon_persistence_mse": [
+          0.8546736841627379,
+          0.7622839554909421,
+          1.2651843529486924,
+          1.6888404089502205
+        ],
+        "state_gate": "PASS"
+      }
+    },
+    "scenario-8-authtest": {
+      "rows": 53026,
+      "windows": 2856,
+      "result": {
+        "status": "EVALUATED",
+        "counts": [
+          128,
+          39,
+          47
+        ],
+        "selected_blend": 1,
+        "ridge_penalty": 1,
+        "validation_mse": 1.2218124764187317,
+        "validation_persistence_mse": 2.4885320755715394,
+        "final_mse": 0.5920443915652815,
+        "final_persistence_mse": 0.6572645065170283,
+        "horizon_mse": [
+          0.726344636051524,
+          0.47251339574224194,
+          0.45625236319907064,
+          0.7130671712682896
+        ],
+        "horizon_persistence_mse": [
+          0.8253052552504225,
+          0.5279661505730189,
+          0.529157162007918,
+          0.7466294582367536
+        ],
+        "state_gate": "PASS"
+      }
+    }
+  },
+  "evaluated_scenarios": 8,
+  "improved_scenarios": 7,
+  "independent_qualification": false,
+  "deployment_authorized": false
+}
