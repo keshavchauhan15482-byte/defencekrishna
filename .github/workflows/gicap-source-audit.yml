@@ -1,0 +1,22 @@
+name: GICAP source directory audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/research_gicap_directory.py'
+      - 'scripts/test_research_gicap_directory.py'
+      - '.github/workflows/gicap-source-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-directory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/test_research_gicap_directory.py
+      - run: python scripts/research_gicap_directory.py
