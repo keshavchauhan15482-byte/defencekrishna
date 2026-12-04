@@ -21,6 +21,7 @@ from .vishnu_answer import select_case,INTENTS,answer
 from .vishnu_workspace import workspace
 from .vishnu_llm import ask,PlannerUnavailable
 from .vishnu_postgres import PostgresSnapshotSource,checked_scope,IDENT
+from .vishnu_proactive import ProactiveJournal,BriefingPolicy
 
 class Accounts:
     def __init__(self,records):
@@ -50,11 +51,12 @@ def _params(raw,allowed):
     return {k:v[0] for k,v in p.items()}
 
 class WorkspaceApp:
-    def __init__(self,accounts,source,*,port=8787,model=None,clock=time.time):
+    def __init__(self,accounts,source,*,port=8787,model=None,clock=time.time,proactive=None):
         self.accounts=accounts
         self.source=source
         self.host=f"127.0.0.1:{port}"
         self.model=model
+        self.proactive=proactive
         self.clock=clock
         self.csrf_key=secrets.token_bytes(32)
     def _csrf(self,p):
@@ -72,7 +74,10 @@ class WorkspaceApp:
             return reply("403 Forbidden","Cross-origin denied")
         p=self.accounts.authenticate(environ.get("HTTP_AUTHORIZATION"))
         if p is None:return reply("401 Unauthorized","Authentication required",(("WWW-Authenticate",'Basic realm="Vishnu local", charset="UTF-8"'),))
-        if environ.get("PATH_INFO")!="/":return reply("404 Not Found","Not found")
+        path=environ.get("PATH_INFO")
+        if path not in ("/","/alerts/ack"):return reply("404 Not Found","Not found")
+        if path=="/alerts/ack" and (self.proactive is None or environ.get("REQUEST_METHOD")!="POST"):
+            return reply("405 Method Not Allowed","Acknowledgement unavailable")
         method=environ.get("REQUEST_METHOD")
         if method not in ("GET","POST"):return reply("405 Method Not Allowed","Method denied")
         try:
@@ -80,13 +85,14 @@ class WorkspaceApp:
             if len(raw)>1024:raise ValueError("Query too large")
             override=None
             if method=="POST":
-                if raw or self.model is None:return reply("403 Forbidden","Local model is not enabled")
+                if raw or (path=="/" and self.model is None):return reply("403 Forbidden","Local model is not enabled")
                 if environ.get("CONTENT_TYPE","").split(";",1)[0]!="application/x-www-form-urlencoded":raise ValueError("Expected form")
                 size=int(environ.get("CONTENT_LENGTH","0"))
                 if not 1<=size<=4096:raise ValueError("Invalid form size")
                 data=environ["wsgi.input"].read(size)
                 if len(data)!=size:raise ValueError("Incomplete form")
-                args=_params(data.decode("utf-8"),{"language","record_id","question","csrf"})
+                allowed={"alert_id","csrf"} if path=="/alerts/ack" else {"language","record_id","question","csrf"}
+                args=_params(data.decode("utf-8"),allowed)
                 if not hmac.compare_digest(args.get("csrf",""),self._csrf(p)):return reply("403 Forbidden","Request verification failed")
             else:args=_params(raw,{"language","record_id","intent"})
             language=args.get("language","hinglish")
@@ -97,6 +103,11 @@ class WorkspaceApp:
             grant=SourceGrant(p.tenant,"synthetic_fixture_only",now+30)
             checked_scope(p,grant,now)
             reader=VishnuReader(p,grant,self.source(p,grant,now),now=now)
+            if path=="/alerts/ack":
+                aid=args.get("alert_id","")
+                if not aid.isascii() or not aid.isdecimal() or len(aid)>15:raise ValueError("Invalid alert ID")
+                self.proactive.acknowledge(reader,p,int(aid),now=now)
+                return reply("303 See Other","Acknowledged",(("Location","/"),))
             if method=="POST":
                 ctx=select_case(reader,p,record,now=now) if record else None
                 try:
@@ -132,7 +143,14 @@ class WorkspaceApp:
                     notices={"en":"Language model unavailable or question unsupported. Showing verified records instead. ","hi":"भाषा मॉडल उपलब्ध नहीं है या प्रश्न समर्थित नहीं है। सत्यापित रिकॉर्ड दिखाए जा रहे हैं। ","hinglish":"Language model unavailable hai ya question supported nahi hai. Verified records dikha rahe hain. "}
                     override["text"]=notices[language]+override["text"]
                 reader=fresh
-            page=workspace(reader,p,now=now,language=language,intent=intent,record_id=record,answer_override=override,csrf=self._csrf(p) if self.model else None)
+            proactive_view=None
+            if self.proactive is not None:
+                policy=self.proactive.policies.get(p.tenant)
+                if policy is not None:
+                    proactive_view={"alerts":self.proactive.pending(reader,p,now=now),
+                        "briefing":self.proactive.latest_briefing(reader,p,now=now),
+                        "ack_csrf":self._csrf(p) if p.actor==policy.owner and p.role in ("administrator","analyst") else None}
+            page=workspace(reader,p,now=now,language=language,intent=intent,record_id=record,answer_override=override,csrf=self._csrf(p) if self.model else None,proactive_view=proactive_view)
             return reply("200 OK",page)
         except PermissionError:return reply("403 Forbidden","Scope denied")
         except (EvidenceUnavailable,PlannerUnavailable):return reply("503 Service Unavailable","Evidence or model unavailable; return to record viewer.")
@@ -148,11 +166,15 @@ def main():
     if os.name=="posix" and dsn_path.stat().st_mode&0o077:raise ValueError("Database map must be private")
     if dsn_path.stat().st_size>32768:raise ValueError("Database map too large")
     source=PostgresSnapshotSource(json.loads(dsn_path.read_text(encoding="utf-8")))
+    proactive=None
+    if os.environ.get("VISHNU_PROACTIVE_CONFIG_FILE"):
+        from .vishnu_tick import load_config
+        proactive=load_config(os.environ["VISHNU_PROACTIVE_CONFIG_FILE"],accounts)
     port=int(os.environ.get("VISHNU_PORT","8787"))
     if not 1024<=port<=65535:raise ValueError("Invalid local port")
     from wsgiref.simple_server import WSGIRequestHandler
     class Quiet(WSGIRequestHandler):
         def log_message(self,*args):pass
-    with make_server("127.0.0.1",port,WorkspaceApp(accounts,source,port=port,model=os.environ.get("VISHNU_LOCAL_MODEL") or None),handler_class=Quiet) as server:
+    with make_server("127.0.0.1",port,WorkspaceApp(accounts,source,port=port,model=os.environ.get("VISHNU_LOCAL_MODEL") or None,proactive=proactive),handler_class=Quiet) as server:
         server.serve_forever()
 if __name__=="__main__":main()

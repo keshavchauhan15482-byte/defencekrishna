@@ -23,7 +23,7 @@ def link(label,**params):
     return '<a href="?'+escape(urlencode(params),quote=True)+'">'+esc(label)+'</a>'
 def fields(rows):
     return "<dl>"+"".join("<dt>"+esc(k)+"</dt><dd>"+esc(v)+"</dd>" for k,v in rows)+"</dl>"
-def workspace(reader,principal,*,now,language="hinglish",intent="briefing",record_id=None,timezone_name="UTC",answer_override=None,csrf=None):
+def workspace(reader,principal,*,now,language="hinglish",intent="briefing",record_id=None,timezone_name="UTC",answer_override=None,csrf=None,proactive_view=None):
     if language not in LANGUAGES or intent not in INTENTS:raise ValueError("Unsupported workspace selection")
     b=reader.briefing(principal,now=now,timezone_name=timezone_name)
     ctx=select_case(reader,principal,record_id,now=now) if record_id is not None else None
@@ -40,4 +40,17 @@ def workspace(reader,principal,*,now,language="hinglish",intent="briefing",recor
     form=""
     if csrf is not None:
         form="<form method='post' action='/'><label for='question'>Ask a read-only question</label><input id='question' name='question' maxlength='500' required><input type='hidden' name='csrf' value='"+esc(csrf)+"'><input type='hidden' name='language' value='"+esc(language)+"'><input type='hidden' name='record_id' value='"+esc(record_id or "")+"'><button>Ask Vishnu</button></form>"
-    return ("<!doctype html><html lang='"+("hi" if language=="hi" else "en")+"'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Vishnu AI | Record viewer</title><style>"+STYLE+"</style></head><body><header><h1>VISHNU AI</h1><small>Krishna Defence System · Read-only · "+esc(a["mode"])+"</small><nav aria-label='Language'>"+langnav+"</nav></header><main><aside aria-label='Work queue'><h2>Workspace</h2>"+fields([("Organisation",principal.tenant),("Role",principal.role),("Source scope",b["scope"]),("Snapshot",b["local_time"])])+"<h2>Decisions</h2>"+("<ul>"+case_list+"</ul>" if records else "<p>No currently verified receipts in this view.</p>")+"</aside><section aria-label='Explanation'><h2>"+esc(QUESTIONS[intent])+"</h2><p class='warning'>"+esc(a["text"])+"</p>"+form+"<nav aria-label='Read-only questions'>"+questions+"</nav><h2>Source health and changes</h2>"+status+"<small>At most 12 synthetic fixture receipts in the previous 30 minutes. Not a daily incident total.</small></section><aside aria-label='Evidence drawer'><h2>Evidence</h2>"+drawer+"<p><small>No execution or model promotion controls.</small></p></aside></main></body></html>")
+    proactive_html=""
+    if proactive_view is not None:
+        proactive_html="<h2>Source health alert queue</h2><small>Local advisory records only; no external delivery confirmed.</small>"
+        for alert in proactive_view["alerts"]:
+            proactive_html+="<div class='warning'>"+fields([("Alert",alert["id"]),("Priority",alert["priority"]),("Source",alert["channel"]),("State",alert["new_state"]),("Recorded",alert["created_at"])])
+            if proactive_view["ack_csrf"] is not None:
+                proactive_html+="<form method='post' action='/alerts/ack'><input type='hidden' name='csrf' value='"+esc(proactive_view["ack_csrf"])+"'><input type='hidden' name='alert_id' value='"+esc(alert["id"])+"'><button>Acknowledge health alert</button></form>"
+            proactive_html+="</div>"
+        if not proactive_view["alerts"]:proactive_html+="<p>No visible pending health alerts.</p>"
+        b_old=proactive_view["briefing"]
+        proactive_html+="<h2>Historical daily briefing</h2>"
+        if b_old is None:proactive_html+="<p>No stored briefing available.</p>"
+        else:proactive_html+=fields([("Captured",b_old["local_time"]),("Age in seconds",b_old["snapshot_age_seconds"]),("Historical receipt count",b_old["visible_receipt_count"]),("Historical telemetry",b_old["telemetry_state"]),("Daily incident total",None)])
+    return ("<!doctype html><html lang='"+("hi" if language=="hi" else "en")+"'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Vishnu AI | Record viewer</title><style>"+STYLE+"</style></head><body><header><h1>VISHNU AI</h1><small>Krishna Defence System · Read-only · "+esc(a["mode"])+"</small><nav aria-label='Language'>"+langnav+"</nav></header><main><aside aria-label='Work queue'><h2>Workspace</h2>"+fields([("Organisation",principal.tenant),("Role",principal.role),("Source scope",b["scope"]),("Snapshot",b["local_time"])])+"<h2>Decisions</h2>"+("<ul>"+case_list+"</ul>" if records else "<p>No currently verified receipts in this view.</p>")+"</aside><section aria-label='Explanation'><h2>"+esc(QUESTIONS[intent])+"</h2><p class='warning'>"+esc(a["text"])+"</p>"+form+"<nav aria-label='Read-only questions'>"+questions+"</nav><h2>Source health and changes</h2>"+status+proactive_html+"<small>At most 12 synthetic fixture receipts in the previous 30 minutes. Not a daily incident total.</small></section><aside aria-label='Evidence drawer'><h2>Evidence</h2>"+drawer+"<p><small>No execution or model promotion controls.</small></p></aside></main></body></html>")

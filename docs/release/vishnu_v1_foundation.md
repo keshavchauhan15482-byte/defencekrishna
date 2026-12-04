@@ -167,3 +167,16 @@ Six tests cover transitions, restart, quiet hours, historical briefings, scope
 and time ordering. No scheduler, outbound delivery, real incident feed or
 production database is activated. An authenticated host must call tick with
 fresh authorized snapshots, and operationally review the alert queue.
+
+## Proactive workspace and one-shot scheduler adapter
+The optional private VISHNU_PROACTIVE_CONFIG_FILE contains journal_path and a
+policies list (tenant, owner, timezone_name, briefing_hour, quiet_start,
+quiet_end). It must refer to a private local journal directory and an existing
+authorized account. The dashboard displays only its own tenant's pending
+health alerts and explicitly historical briefing. Acknowledgement is POST,
+CSRF-checked, owner-only, independent of LLM availability. No enforcement.
+An authorized host can invoke python -m garuda_v3.vishnu_tick once per
+scheduled interval using the same private account and database-map files.
+Source failures record unavailable health, not zero incidents. No scheduler
+has been installed, no delivery channel configured, and no public deployment.
+Three integration tests exercise scheduler, dashboard and acknowledgement.

@@ -2,6 +2,10 @@ import base64
 import hashlib
 import io
 import unittest
+import tempfile
+from pathlib import Path
+from garuda_v3.vishnu_proactive import BriefingPolicy,ProactiveJournal
+from garuda_v3.vishnu_tick import run_once
 from unittest.mock import patch
 from urllib.parse import urlencode
 from garuda_v3.vishnu_llm import PlannerUnavailable
@@ -92,3 +96,34 @@ class ServiceTests(unittest.TestCase):
         self.assertIn("LOCAL_LLM_PLANNER_VERIFIED_RECORDS",r["body"])
         self.assertIn("Fixture profiles</dt><dd>3</dd>",r["body"])
         self.assertNotIn("untrusted planner text",r["body"])
+
+    def setup_proactive(self):
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
+        self.app.proactive=ProactiveJournal(Path(tmp.name)/"alerts.db",[BriefingPolicy("org-a","alice","UTC",0,0,0)])
+        result=run_once(self.app.accounts,self.app.source,self.app.proactive,clock=lambda:NOW)
+        self.assertEqual(result["outcomes"],[{"status":"RECORDED_SOURCE_HEALTH"}])
+        self.assertFalse(result["external_delivery"])
+    def test_proactive_view_tenant_scope(self):
+        self.setup_proactive()
+        a=self.request()
+        self.assertIn("Source health alert queue",a["body"])
+        self.assertIn("Acknowledge health alert",a["body"])
+        self.assertIn("Historical daily briefing",a["body"])
+        b=self.request(user="bob",token="b"*64)
+        self.assertNotIn("Source health alert queue",b["body"])
+    def test_acknowledgement_csrf_and_role(self):
+        self.setup_proactive()
+        def post(user,token,csrf):
+            data=urlencode({"alert_id":"1","csrf":csrf}).encode()
+            return self.request(user=user,token=token,method="POST",PATH_INFO="/alerts/ack",CONTENT_TYPE="application/x-www-form-urlencoded",CONTENT_LENGTH=str(len(data)),**{"wsgi.input":io.BytesIO(data)})
+        p=self.app.accounts.records["alice"][0]
+        self.assertEqual(post("alice",self.token,"invalid")["status"],"403 Forbidden")
+        self.assertEqual(post("bob","b"*64,self.app._csrf(self.app.accounts.records["bob"][0]))["status"],"403 Forbidden")
+        self.assertEqual(post("alice",self.token,self.app._csrf(p))["status"],"303 See Other")
+        self.assertNotIn("Acknowledge health alert",self.request()["body"])
+    def test_scheduler_source_failure_records_unavailable(self):
+        self.setup_proactive()
+        def down(*args):raise RuntimeError("unavailable")
+        r=run_once(self.app.accounts,down,self.app.proactive,clock=lambda:NOW+1)
+        self.assertEqual(r["outcomes"],[{"status":"RECORDED_SOURCE_HEALTH"}])
+        self.assertFalse(r["execution_authorized"])
