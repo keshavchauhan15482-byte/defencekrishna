@@ -75,6 +75,27 @@ class RelayTests(unittest.TestCase):
             finally:
                 conn.close()
 
+    def test_worker_capacity_guard_rejects_without_spawning(self):
+        from unittest.mock import Mock, patch
+        server=RelayServer(("127.0.0.1",0),self.app,max_workers=1,socket_timeout=5)
+        try:
+            self.assertTrue(server._slots.acquire(blocking=False))
+            with patch.object(server,"shutdown_request") as close:
+                request=Mock()
+                server.process_request(request,("127.0.0.1",0))
+                close.assert_called_once_with(request)
+            server._slots.release()
+            # Existing slot is reusable after the rejected request.
+            self.assertTrue(server._slots.acquire(blocking=False))
+            server._slots.release()
+        finally:
+            server.server_close()
+
+    def test_relay_capacity_configuration_rejects_invalid_limits(self):
+        for kwargs in ({"max_workers":0},{"max_workers":True},{"socket_timeout":0}):
+            with self.assertRaises(ValueError):
+                RelayServer(("127.0.0.1",0),self.app,**kwargs)
+
     def test_health_and_authenticated_read(self):
         code, payload = self.request("GET", "/health")
         self.assertEqual(code, 200)
