@@ -5,8 +5,8 @@ authorization, production dashboard, or deployed gateway. Sarthi PR is separate.
 
 | Workstream | Implemented in this tranche | Remaining acceptance criteria |
 |---|---|---|
-| Garuda | Matched, masked, campaign-macro state-rollout comparison per 10/20/30/40s horizon | Train and freeze temporal GNN/Transformer challengers; fresh campaign evaluation; incremental risk benefit over equal-history models; verified lead time; fresh authorized telemetry |
-| Krishna | Offline logistic challenger with disjoint declared campaign IDs, train-only scaler, validation-only threshold and final comparison | Independently reviewed labels and provenance, drift monitoring, continual-learning replay, poisoning controls, model registry, rollback rehearsal, fresh multi-seed qualification |
+| Garuda | Matched, masked, campaign-macro state-rollout comparison per 10/20/30/40s horizon; offline residual uncertainty bands | Train and freeze temporal GNN/Transformer challengers; fresh campaign evaluation; incremental risk benefit over equal-history models; verified lead time; fresh authorized telemetry |
+| Krishna | Offline logistic challenger with disjoint declared campaign IDs, train-only scaler, validation-only threshold and final comparison; descriptive feature-drift diagnostics | Independently reviewed labels and provenance, drift monitoring, continual-learning replay, poisoning controls, model registry, rollback rehearsal, fresh multi-seed qualification |
 | Arjuna | Existing policy behavior deliberately unchanged | Authorized staging gateway integration, rate-limit/API regression and availability checks |
 | Sudarshan | Existing authorization behavior deliberately unchanged | Recovery and scoped isolation rehearsal; independent assessment |
 | Digital twin | Declared service dependency availability scenario | Tenant-bound inventory, observed topology, dashboard, validated impact model |
@@ -14,7 +14,7 @@ authorization, production dashboard, or deployed gateway. Sarthi PR is separate.
 
 Run focused tests from repository root:
 ```sh
-python -m pytest garuda_v3/tests/test_v2_foundation.py -q
+python -m pytest garuda_v3/tests/test_v2_foundation.py garuda_v3/tests/test_v2_reliability.py -q
 ```
 
 Tests use synthetic fixtures only. Identifiers do not certify independent data
