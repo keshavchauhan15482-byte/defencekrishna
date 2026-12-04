@@ -36,3 +36,19 @@ any readiness statement. No new permissions or enforcement paths are introduced.
 - Record backup/restore, data retention and tenant-isolation evidence before pilot.
 - Verify current cloud database backup and expiry before any storage migration.
 - No claim of always-on free hosting, universal zero-day defense or pilot certification.
+
+## Temporal-attention challenger
+
+A small trainable CPU attention pool (not a full Transformer) uses eight historical graph windows, observed directed-edge weighted feature means and train-only normalization to predict four future pooled states. It compares three seeds against persistence and uses validation-only selection; the active GraphSAGE/LSTM remains unchanged. Run the two synthetic smoke tests:
+
+```sh
+python -m pytest garuda_v3/tests/test_v2_temporal_attention.py -q
+```
+
+For an archived research diagnostic, provide compatible 10-second graph NPZs and a predeclared development/test manifest with a 12-window or larger embargo:
+
+```sh
+python -m garuda_v3.v2_attention_experiment --graphs dev.npz held_out.npz --manifest split.json --output attention_report.json
+```
+
+The report hashes inputs and records per-seed state MSE and validation-selected architecture. It does not certify fresh source independence, incremental threat-risk utility, verified pre-compromise lead time or live deployment. No genuine performance result is claimed until the runner is executed on suitable archived sources. A full temporal Transformer, fresh independent campaigns, authenticated external telemetry and actual learning-memory promotion/rollback tests remain outstanding.
