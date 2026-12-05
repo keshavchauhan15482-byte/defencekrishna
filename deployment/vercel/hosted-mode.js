@@ -469,7 +469,7 @@ function boot(){
   // The live sensor feed is supported; arbitrary model upload and recorded
   // attack campaigns require a separate authenticated inference service.
   setDisabled("analyze-file",reason);
-  // Public deployment must not execute demonstration scenarios.
+  // Public dashboard keeps its evidence cards; no demo execution.
   if(document.getElementById("hosting-boundary")?.dataset.evidenceMode!=="real-only"){
     addHostedDefenceLab();
     addRealHttpDefenceProof();

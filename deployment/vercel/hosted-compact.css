@@ -118,8 +118,12 @@ body.hosted-compact .packet-replay-legend span:nth-child(2){color:#ff985d}
 body.hosted-compact .packet-replay-legend span:nth-child(3){color:#b69bff}
 body.hosted-compact #packet-replay-note{font-size:11px;color:#a7b8cc;margin:6px 0}
 
-/* Public real-evidence view: hide all fixture-derived operational claims.
-   Existing private laboratory source is retained; it is not a production test. */
-body:has(#hosting-boundary[data-evidence-mode="real-only"]) :is(#lab,#live-defence-proof,#hosted-defence-feed,#observed-risk-panel,#http-forecast-panel,#pattern-memory-panel,#manual-replay,#packet-state-replay,#packet-archive){display:none!important}
-body:has(#hosting-boundary[data-evidence-mode="real-only"]) .metrics article:has(:is(#blocked,#threats,#patterns,#mutations,#observed-risk-score,#http-forecast-score)){display:none!important}
-body:has(#hosting-boundary[data-evidence-mode="real-only"]) a:is([href="#lab"],[href="#live-defence-proof"]){display:none!important}
+/* Restore the original premium card/grid layout. Only unavailable test execution
+   controls stay hidden; no operational metrics or graphs are removed. */
+body:has(#hosting-boundary[data-evidence-mode="real-only"]) :is(#lab,#live-defence-proof,#manual-replay){display:none!important}
+body.hosted-compact header nav a:is([href="#hosted-defence-feed"],[href="#pattern-memory-panel"]){display:inline-block!important}
+body.hosted-compact.v130 .metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.hosted-compact.v130 .metrics article{min-width:0;min-height:98px}
+body.hosted-compact #packet-state-replay svg{filter:drop-shadow(0 5px 10px #39d5ff24)}
+body.hosted-compact #pattern-memory-panel{border-top:1px solid #829cbb29;padding-top:12px;margin-top:12px}
+@media(max-width:700px){body.hosted-compact.v130 .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

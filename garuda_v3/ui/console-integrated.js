@@ -38,11 +38,27 @@ function plotPremium(id,points,color){
 }
 const RECEIPT_LABELS={DEMO_SYN_FLOOD:'SYN Flood · demo policy',DEMO_PORT_SCAN:'Port Scan · demo policy',DEMO_LATERAL_SMB:'SMB Lateral · demo policy',DEMO_DDOS_BURST:'DDoS Burst · demo policy',DEMO_DNS_TUNNEL:'DNS Tunnel · demo policy',DEMO_C2_BEACON:'C2 Beacon · demo policy',DEMO_EXFIL_SPIKE:'Exfil Spike · demo policy',SQLI_SIGNATURE:'SQL injection signature',XSS_SIGNATURE:'Cross-site scripting signature',TRAVERSAL_SIGNATURE:'Path traversal signature',COMMAND_SIGNATURE:'Command injection signature',HISTORICAL_DANGER_PATTERN:'Known danger pattern',STRUCTURAL_ANOMALY_REVIEW:'Structural anomaly',HISTORICAL_STRUCTURE_REVIEW:'Historical structural anomaly',FIXTURE_SCOPE_DENIED:'Restricted dummy-record access',UNSPECIFIED_RULE:'Guard rule · reason unavailable'};
 function renderPatternMemory(d){
- if(REAL_EVIDENCE_ONLY){text("patterns","—");text("mutations","—");return;}
+
  const valid=d?.source==='authenticated_fixture_pattern_memory_v1'&&d.scope==='synthetic_fixture_only'&&d.model_retrained===false&&d.automatic_containment===false&&Number.isSafeInteger(d.patterns_saved)&&Number.isSafeInteger(d.candidate_revisions)&&Array.isArray(d.profiles);
  const archive=$('pattern-memory-panel')?.dataset;
  const legacy=Number(archive?.archivePatterns),generated=Number(archive?.archiveGenerated),reported=Number(archive?.archiveReported);
  const hasArchive=Number.isSafeInteger(legacy)&&legacy>=0&&Number.isSafeInteger(generated)&&generated>=0&&Number.isSafeInteger(reported)&&reported>=0&&reported<=legacy;
+ if(REAL_EVIDENCE_ONLY){
+  text('patterns','—');text('mutations','—');
+  const root=$('pattern-memory-profiles');if(!root)return;
+  root.replaceChildren();
+  text('pattern-memory-status',valid?'TEST-ROUTE REVIEW RECORDS':'Production learning unavailable');
+  const note=document.createElement('p');note.className='muted';
+  note.textContent=valid?d.patterns_saved+' persisted test-route review categories · '+d.candidate_revisions+' review revisions. Not learned production patterns or validated model mutations.':'No verified review snapshot. No production counts inferred.';
+  root.append(note);
+  if(valid)for(const entry of d.profiles.slice(0,6)){
+   const row=document.createElement('article');row.className='defence-receipt';
+   const title=document.createElement('strong');title.textContent=(RECEIPT_LABELS[entry.reason]||'Test-route category')+' · v'+entry.version;
+   const meta=document.createElement('p');meta.className='receipt-meta';meta.textContent=entry.lane+' · '+entry.confirmations+' recorded confirmations · test-route review only';
+   row.append(title,meta);root.append(row);
+  }
+  return;
+ }
  text('patterns',hasArchive?legacy:(valid?d.patterns_saved:'—'));
  text('mutations',hasArchive?generated:(valid?d.candidate_revisions:'—'));
  const p=$('patterns')?.closest('article'),m=$('mutations')?.closest('article');
@@ -64,10 +80,10 @@ function renderPatternMemory(d){
 function renderDefenceReceipts(d,risk,forecast){
  const root=$('defence-receipts');if(!root)return;
  const ok=d?.source==='server_recorded_fixture_denials'&&d.scope==='synthetic_fixture_only'&&Array.isArray(d.events)&&d.events.length<=12;
- text('defence-feed-status',ok?'Live receipts':'Unavailable');
+ text('defence-feed-status',ok?'Recorded test-route receipts':'Unavailable');
  const obs=risk?.is_prediction===false&&Number.isSafeInteger(risk.score)?risk.score+'/100':'Unavailable';
  const projected=forecast?.is_attack_probability===false&&Number.isSafeInteger(forecast.score)?forecast.score+'/100':'Unavailable';
- text('defence-feed-context','Current global observed risk: '+obs+' · conditional HTTP +60s: '+projected+' (not tied to any event)');
+ text('defence-feed-context',REAL_EVIDENCE_ONLY?'Confirmed production incidents: unavailable · '+(ok?d.events.length+' recent test-route receipts (bounded list, not total)':'receipt source unavailable'):'Current global observed risk: '+obs+' · conditional HTTP +60s: '+projected+' (not tied to any event)');
  const sig=ok?JSON.stringify(d.events):'offline';
  if(sig===lastReceiptSignature)return;lastReceiptSignature=sig;root.replaceChildren();
  if(!ok||!d.events.length){const p=document.createElement('p');p.className='muted';p.textContent=ok?'No recorded fixture denials in the last 30 minutes.':'Receipt feed unavailable; no block claim.';root.append(p);return;}
@@ -76,13 +92,42 @@ function renderDefenceReceipts(d,risk,forecast){
   const card=document.createElement('article');card.className='defence-receipt';card.dataset.lane=e.lane;
   const title=document.createElement('div');title.className='receipt-title';
   const name=document.createElement('span');name.textContent=RECEIPT_LABELS[e.reason];
-  const badge=document.createElement('span');badge.className='receipt-denied';badge.textContent='BLOCKED · 403';title.append(name,badge);
+  const badge=document.createElement('span');badge.className='receipt-denied';badge.textContent=REAL_EVIDENCE_ONLY?'TEST ROUTE · 403':'BLOCKED · 403';title.append(name,badge);
   const meta=document.createElement('p');meta.className='receipt-meta';meta.textContent='By '+e.lane+' · '+new Date(e.observed_at*1000).toLocaleTimeString()+' · receipt #'+e.id;
   const prediction=document.createElement('p');prediction.className='receipt-prediction';prediction.textContent='Event prediction: unavailable · no verified correlation';
   card.append(title,meta,prediction);root.append(card);
  }
 }
 
+// Reuse the premium perspective chart for actual page counts, not fixture risk.
+function pageAxis(id,max){
+ const svg=$(id+'-panel')?.querySelector('svg');
+ if(!svg)return;
+ const ticks=svg.querySelectorAll('g[text-anchor="end"] text');
+ ticks.forEach((t,i)=>t.textContent=String(Number((max*(4-i)/4).toFixed(2))));
+}
+function renderActualTraffic(d,at){
+ const valid=d?.source==='first_party_page_requests'&&d.is_model_input===false&&Number.isSafeInteger(d.requests_5m)&&d.requests_5m>=0&&Number.isFinite(at);
+ if(!valid){text('observed-risk-score','—');text('observed-risk-state','Unavailable');text('observed-risk-detail','No verified observation');observedRiskHistory=[];pageAxis('observed-risk',0);plotPremium('observed-risk',[],'#39d5ff');return;}
+ text('observed-risk-score',String(d.requests_5m));text('observed-risk-state','Persisted page counts');
+ text('observed-risk-detail','Rolling five minutes · not attacks');
+ if(observedRiskHistory.at(-1)?.at!==at)observedRiskHistory.push({at,score:d.requests_5m});
+ observedRiskHistory=observedRiskHistory.filter(p=>p.at>=at-180&&p.at<=at).slice(-36);
+ const max=Math.max(4,...observedRiskHistory.map(p=>Math.ceil(p.score/4)*4));
+ pageAxis('observed-risk',max);
+ plotPremium('observed-risk',observedRiskHistory.map(p=>({x:424-(at-p.at)*390/180,y:98-p.score/max*88,label:new Date(p.at*1000).toLocaleTimeString()+' · '+p.score+' recorded requests'})),'#39d5ff');
+}
+function renderActualPageForecast(d){
+ const valid=d?.source==='recorded_http_traffic_forecast_v1'&&d.is_attack_probability===false&&Array.isArray(d.trajectory)&&d.trajectory.length===4&&d.trajectory.every(p=>Number.isFinite(p.expected_page_requests)&&p.expected_page_requests>=0&&Number.isFinite(p.horizon_seconds));
+ if(!valid){text('http-forecast-score','—');text('http-forecast-status','Unavailable');text('http-forecast-detail','Insufficient history or offline');text('http-forecast-points','Waiting for fresh recorded history.');text('http-forecast-audit','Not an attack prediction.');pageAxis('http-forecast',0);plotPremium('http-forecast',[],'#ff985d');return;}
+ const points=d.trajectory,max=Math.max(4,...points.map(p=>Math.ceil(p.expected_page_requests/4)*4));
+ pageAxis('http-forecast',max);
+ text('http-forecast-score',String(points[0].expected_page_requests));text('http-forecast-detail','Expected page requests · not attacks');
+ text('http-forecast-status',d.method.toUpperCase()+' · experimental');
+ text('http-forecast-points',points.map(p=>'+'+p.horizon_seconds+'s: '+p.expected_page_requests+' expected requests').join('  |  '));
+ text('http-forecast-audit',d.history_minutes+' closed minutes · '+d.audit_samples+' historical comparisons · EWMA MAE '+d.ewma_mae+' vs persistence '+d.persistence_mae+'. Traffic count estimate only.');
+ plotPremium('http-forecast',points.map(p=>({x:34+(p.horizon_seconds-60)*390/240,y:98-p.expected_page_requests/max*88,label:'+'+p.horizon_seconds+'s · '+p.expected_page_requests+' expected requests'})),'#ff985d');
+}
 function renderHttpForecast(d){
  const valid=d?.source==='recorded_http_traffic_forecast_v1'&&d.condition==='no_new_fixture_denials'&&d.is_attack_probability===false&&Number.isSafeInteger(d.score)&&Array.isArray(d.trajectory)&&d.trajectory.length===4;
  if(!valid){text('http-forecast-score','—');text('http-forecast-status','Unavailable');text('http-forecast-detail','Insufficient history or offline');text('http-forecast-points','Waiting for fresh recorded history.');text('http-forecast-audit','Not an attack probability.');plotPremium('http-forecast',[],'#ff985d');return;}
@@ -311,10 +356,10 @@ async function pollLive(){
    if(d.cursor<liveCursor){liveCursor=0;hostedForecastEvent=null;lastSensorForecast=null;}
    hostedClock=d.server_epoch_seconds;hostedClockAt=performance.now();
    hostedFeed={online:true,state:d.state,gap:d.gap,sensor_status:d.sensor_status,packet_runtime:d.packet_runtime};
-   if(!REAL_EVIDENCE_ONLY)renderObservedRisk(d.fixture_risk);
-   renderHttpForecast(d.http_forecast);
+   if(REAL_EVIDENCE_ONLY){renderActualTraffic(d.site_activity,d.server_epoch_seconds);renderActualPageForecast(d.http_forecast);}
+   else{renderObservedRisk(d.fixture_risk);renderHttpForecast(d.http_forecast);}
    renderPacketReplay(d.packet_replay);
-   if(!REAL_EVIDENCE_ONLY)renderDefenceReceipts(d.fixture_receipts,d.fixture_risk,d.http_forecast);
+   renderDefenceReceipts(d.fixture_receipts,d.fixture_risk,d.http_forecast);
    renderPatternMemory(d.pattern_memory);
    const heartbeat=d.sensor_status||{};
    document.dispatchEvent(new CustomEvent('krishna:sensor-status',{detail:{
@@ -348,7 +393,7 @@ async function pollLive(){
        alert:event.alert===true,cutoffEpoch:event.cutoff_epoch_seconds
      }}));
    }
-   if(event.alert&&(!IS_HOSTED_RELAY||globalThis.KrishnaForecastView?.classify(event,hostedFeed,hostedClock).active)){threats+=1;animateMetric('threats',threats);}
+   if(!REAL_EVIDENCE_ONLY&&event.alert&&(!IS_HOSTED_RELAY||globalThis.KrishnaForecastView?.classify(event,hostedFeed,hostedClock).active)){threats+=1;animateMetric('threats',threats);}
    const scope=event.supported?'Support flag reported':'UNVERIFIED INPUT SUPPORT';
    feed('Sensor capture · '+event.score.toFixed(1)+'%','Advisory shadow forecast · '+scope+' · No automatic action');
    if(!rows++)$('events').replaceChildren();
@@ -442,7 +487,7 @@ async function pollLive(){
     if(hint)hint.textContent='Cloud feed offline · last score historical';
   }
   text('live-sensor-message','Live endpoint unavailable: '+e.message);
-  if(IS_HOSTED_RELAY){hostedFeed=null;refreshHostedForecast();renderObservedRisk(null);renderHttpForecast(null);renderPacketReplay(null);renderDefenceReceipts(null,null,null);renderPatternMemory(null);}
+  if(IS_HOSTED_RELAY){hostedFeed=null;refreshHostedForecast();if(REAL_EVIDENCE_ONLY){renderActualTraffic(null);renderActualPageForecast(null);}else{renderObservedRisk(null);renderHttpForecast(null);}renderPacketReplay(null);renderDefenceReceipts(null,null,null);renderPatternMemory(null);}
  }finally{livePollBusy=false}
 }
 
