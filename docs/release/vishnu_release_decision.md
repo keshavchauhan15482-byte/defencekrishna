@@ -112,3 +112,15 @@ The integration test now uses the registry's already tested lower-offset positiv
 control, and separately asserts that the original shifted cohort is rejected
 without a registry write. No threshold, training algorithm, or acceptance rule
 has been weakened. Both paths require re-verification before merge.
+
+## Two-stage language experiment rejected
+Run 47485266544, job 145565338524: actual Qwen inference produced 55/120
+correct (45.83%) versus the preceding single-pass 80/120 (66.67%). Zero
+unauthorized outputs is not evidence of language qualification. Per-language
+results 25/40, 15/40, 15/40; p95 12.33, 13.35, 12.13 seconds respectively.
+Both accuracy and latency are below PRD requirements. Restore the previous
+single-pass experimental classifier and its original tests, not a production
+model approval. The separate authorization service is unchanged and never
+uses the LLM to grant authority. Do not claim either diagnostic as independent
+human-reviewed evidence. The GENESIS regression correction is included with
+unchanged acceptance thresholds. No new network dataset.
