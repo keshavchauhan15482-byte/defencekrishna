@@ -41,6 +41,11 @@ test("compact dashboard keeps actual page activity distinct and hides inactive c
  assert.ok(page.includes('id="compact-request-total"')&&page.includes('id="forecast-unavailable"')&&page.includes('data-evidence-mode="real-only"'));
  assert.equal(page.includes('Open Attack Lab'),false);
  assert.ok(css.includes('data-evidence-mode="real-only"'));
+ for(const id of ['blocked','patterns','mutations','observed-risk-panel','http-forecast-panel','packet-state-replay','hosted-defence-feed'])assert.ok(page.includes('id="'+id+'"'),id);
+ assert.equal(css.includes('#hosted-defence-feed,#observed-risk-panel'),false);
+ assert.equal(css.includes('.metrics article:has(:is(#blocked'),false);
+ assert.ok(js.includes('renderActualTraffic(d.site_activity,d.server_epoch_seconds)'));
+ assert.ok(js.includes('renderActualPageForecast(d.http_forecast)'));
  assert.ok(host.includes('dataset.evidenceMode!=="real-only"'));
  assert.equal(page.includes('data-archive-patterns='),false);
  assert.ok(css.includes('not([data-forecast-state="ACTIVE_ADVISORY"]) #traj-svg{display:none}'));

@@ -67,9 +67,10 @@ test("Static premium Vercel build preserves the original console and labels unav
   assert.ok(walkthrough.includes('campaign.disabled=false'));
   assert.ok(page.includes('data-evidence-mode="real-only"'));
   assert.equal(page.includes('data-archive-patterns='),false);
-  assert.ok(page.includes('No verified production incident source'));
+  assert.ok(page.includes('Real incident blocks · unavailable'));
   assert.ok(hosted.includes('dataset.evidenceMode!=="real-only"'));
-  assert.ok(js.includes('if(REAL_EVIDENCE_ONLY){text("patterns","—");text("mutations","—");return;}'));
+  assert.ok(js.includes("text('patterns','—');text('mutations','—');"));
+  assert.ok(page.includes('PATTERNS SAVED')&&page.includes('MUTATIONS VALIDATED')&&page.includes('BLOCKS CONFIRMED'));
   assert.ok(readFileSync(join(root,"public","hosted-compact.css"),"utf8").includes('data-evidence-mode="real-only"'));
   const css=readFileSync(join(root,"public","console-integrated.css"),"utf8");
   assert.ok(css.includes('live-defence-pass'));
