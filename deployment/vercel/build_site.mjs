@@ -61,5 +61,9 @@ html=html.replace('<label>THREATS OBSERVED</label><strong id="threats">0</strong
 html=html.replace('<label>PATTERNS SAVED</label>','<label>PATTERNS SAVED</label>').replace('<label>MUTATIONS VALIDATED</label>','<label>MUTATIONS VALIDATED</label>');
 html=html.replace('<small>Backend memory count</small>','<small>Production learned patterns · unavailable</small>').replace('<small>N/A until mutation runtime connected</small>','<small>Production validated mutations · unavailable</small>');
 html=html.replace('<a href="#live-defence-proof" class="primary">Verify HTTP defence</a>','<p class="muted">Production defence verification requires authorised incident evidence.</p>');
+html=html.replace("</head>",'<link rel="stylesheet" href="/business-console.css"></head>');
+html=html.replace('<nav><a href="#prediction">Prediction</a>','<nav><a href="/">Home</a><a href="/technology">Technology</a><a href="/vishnu">Vishnu AI</a><a href="#prediction">Prediction</a>');
+html=html.replace('World-model network intelligence that learns how traffic state evolves, rolls future states forward, and supports defenders before the attack path completes.</p>','World-model network intelligence that learns how traffic state evolves, rolls future states forward, and supports defenders before the attack path completes.</p><div class="k-console-links"><a href="/vishnu">Vishnu manager ↗</a><a href="/technology">Architecture ↗</a></div>');
+for(const name of ["home.html","technology.html","vishnu.html","business.css","business.js","manager-evidence.js","business-console.css"])copyFileSync(join(root,"deployment","vercel","business",name),join(target,name));
 writeFileSync(join(target,"console.html"),html,"utf8");
 console.log("Krishna premium console prepared for Vercel (no packet/model secrets copied)");

@@ -7,7 +7,19 @@
   "rewrites": [
     {
       "source": "/",
+      "destination": "/home.html"
+    },
+    {
+      "source": "/console",
       "destination": "/console.html"
+    },
+    {
+      "source": "/technology",
+      "destination": "/technology.html"
+    },
+    {
+      "source": "/vishnu",
+      "destination": "/vishnu.html"
     },
     {
       "source": "/bridge/live/events",
