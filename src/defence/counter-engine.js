@@ -19,8 +19,8 @@ const path = require('path');
 const { BloomFilter } = require('./bloom-filter');
 const { reinforcementMutationGenerator } = require('./reinforcement-mutation-generator');
 
-const MEMORY_FILE = path.join(__dirname, 'counter-memory.json');
-const BACKUP_MEMORY_FILE = path.join(__dirname, 'counter-memory.backup.json');
+const MEMORY_FILE = path.join(__dirname, '../..', 'counter-memory.json');
+const BACKUP_MEMORY_FILE = path.join(__dirname, '../..', 'counter-memory.backup.json');
 const BLOOM_SIZE_BITS = 8192;   // fixed 1KB, regardless of how much is learned
 const BLOOM_HASH_COUNT = 4;
 

@@ -15,6 +15,7 @@ def main():
     backend=http.server.ThreadingHTTPServer(('127.0.0.1',0),Backend)
     threading.Thread(target=backend.serve_forever,daemon=True).start()
     with tempfile.TemporaryDirectory(prefix='garuda-http-') as temp:
+        shutil.copytree(ROOT/'src'/'defence', Path(temp)/'src'/'defence')
         for p in ROOT.iterdir():
             if p.suffix in ('.js','.json','.html'):shutil.copy2(p,temp)
         key=secrets.token_hex(32);token=secrets.token_hex(32);file=Path(temp)/'policy.json'

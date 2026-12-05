@@ -2,8 +2,8 @@
 // A disposable, resource-bounded worker for passive inspection of invalid
 // request fields. Never load demo memory, proxy, fuzzer, or operator tokens.
 const { parentPort, workerData } = require("node:worker_threads");
-require("../../defence-stack-patch.js");
-const { DetectionEngine } = require("../../detection-engine.js");
+require("../../src/defence/defence-stack-patch.js");
+const { DetectionEngine } = require("../../src/defence/detection-engine.js");
 try {
   const value = workerData.value;
   if (typeof value !== "string" || Buffer.byteLength(value) > 512) throw Error("bounds");

@@ -257,6 +257,10 @@ Presentation flow: [`sih_submission/DEMO_SCRIPT.md`](sih_submission/DEMO_SCRIPT.
 
 ## Repository map
 
+Start with [Garuda](garuda_v3/) for forecasting or the [Vishnu advisory manager](docs/release/vishnu_advisory_admin.md) for signed decision reviews. The [Krishna 2.0 overview](docs/release/krishna_v2_foundation.md) describes the research modules and their evaluation scope.
+
+The launchers and package configuration live at the repository root. Run npm commands from there. For standalone scripts that previously lived at the root, use the same filename under the folder listed below.
+
 | Path | Purpose | Priority |
 |---|---|---|
 | `README.md` | Project overview + setup | **START HERE** |
@@ -270,7 +274,10 @@ Presentation flow: [`sih_submission/DEMO_SCRIPT.md`](sih_submission/DEMO_SCRIPT.
 | `security_validation/` | Defensive validation material | Engineering |
 | `.github/workflows/` | Reproducibility / experiment CI | Engineering |
 | `docs/archive/` | Historical, superseded and failed experiments retained for audit | Archive |
-| Root JS modules | Earlier defence-stack / WAF integration path | Advanced |
+| [src/defence/](src/defence/) | Node.js defence engines, policy guard and compatibility patches | Runtime |
+| [api/](api/) and [deployment/](deployment/) | Hosted endpoints, Vercel build and Render service | Hosting |
+| [scripts/legacy/](scripts/legacy/) | Earlier standalone simulations, benchmarks and audits | Archive |
+| [tests/legacy/](tests/legacy/) | Earlier Node.js validation and lifecycle suites | Archive |
 
 For the documentation index, open [`docs/README.md`](docs/README.md).
 

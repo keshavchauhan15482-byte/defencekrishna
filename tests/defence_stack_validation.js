@@ -1,11 +1,11 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-require('../defence-stack-patch');
-const { CounterEngine } = require('../counter-engine');
-const { DetectionEngine } = require('../detection-engine');
-const { SudarshanaCore } = require('../sudarshana-core');
-const { BloomFilter } = require('../bloom-filter');
+require('../src/defence/defence-stack-patch');
+const { CounterEngine } = require('../src/defence/counter-engine');
+const { DetectionEngine } = require('../src/defence/detection-engine');
+const { SudarshanaCore } = require('../src/defence/sudarshana-core');
+const { BloomFilter } = require('../src/defence/bloom-filter');
 
 const checks = [];
 function check(name, fn) {

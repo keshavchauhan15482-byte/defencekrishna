@@ -6,8 +6,8 @@
  * 3. 10 Legitimate Benign Traffic Test Cases (Strict 0% FPR Verification)
  */
 
-const { DetectionEngine } = require('./detection-engine');
-const { CounterEngine } = require('./counter-engine');
+const { DetectionEngine } = require('../../src/defence/detection-engine');
+const { CounterEngine } = require('../../src/defence/counter-engine');
 
 const counterEngine = new CounterEngine();
 const engine = new DetectionEngine(counterEngine);

@@ -12,9 +12,9 @@
  */
 
 const crypto = require('node:crypto');
-const { DetectionEngine } = require('./detection-engine');
-const { CounterEngine } = require('./counter-engine');
-const { SudarshanaCore } = require('./sudarshana-core');
+const { DetectionEngine } = require('../../src/defence/detection-engine');
+const { CounterEngine } = require('../../src/defence/counter-engine');
+const { SudarshanaCore } = require('../../src/defence/sudarshana-core');
 
 async function runSudarshanaKrishnaVerification() {
   console.log('================================================================');
