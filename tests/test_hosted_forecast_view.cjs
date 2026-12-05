@@ -101,15 +101,26 @@ test("manager viewer uses evidence and does not fabricate approvals",()=>{
 
 test("Vishnu generates replies only through configured model and never invents fallback",async()=>{
  const {makeHandler,validate}=require("../api/vishnu-chat.js");
- const env={GEMINI_API_KEY:"mock-key",VISHNU_MODEL:"mock-model",VISHNU_ACCESS_CODE:"mock-access-code-123456789"};
- const request={method:"POST",headers:{"content-type":"application/json","x-vishnu-access":env.VISHNU_ACCESS_CODE},body:{messages:[{role:"user",content:"Hello"}]}};
+ const env={GEMINI_API_KEY:"mock-key",VISHNU_MODEL:"mock-model",VISHNU_PUBLIC_CHAT_ENABLED:"1"};
+ const request={method:"POST",headers:{"content-type":"application/json",origin:"https://krishna-defence-system.vercel.app"},body:{messages:[{role:"user",content:"Hello"}]}};
  const res=()=>({code:0,data:null,setHeader(){},status(c){this.code=c;return this;},json(d){this.data=d;return this;}});
- let calls=0,answer="Hello from mocked model";const upstream=async(url,opts)=>{calls++;if(url.includes("/bridge/"))return {ok:false};assert.ok(url.startsWith("https://generativelanguage.googleapis.com/"));const data=JSON.parse(opts.body);assert.equal(data.contents.at(-1).parts[0].text,"Hello");assert.equal(opts.headers["x-goog-api-key"],"mock-key");assert.ok(!JSON.stringify(data).includes(env.VISHNU_ACCESS_CODE));return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:answer}]}}]})};};
+ let calls=0,answer="Hello from mocked model";const upstream=async(url,opts)=>{calls++;if(url.includes("/bridge/"))return {ok:false};assert.ok(url.startsWith("https://generativelanguage.googleapis.com/"));const data=JSON.parse(opts.body);assert.equal(data.contents.at(-1).parts[0].text,"Hello");assert.equal(opts.headers["x-goog-api-key"],"mock-key");assert.ok(!JSON.stringify(data).includes("mock-key"));return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:answer}]}}]})};};
  let r=res();await makeHandler({},upstream)(request,r);assert.equal(r.code,503);assert.equal(calls,0);
- r=res();await makeHandler(env,upstream)({...request,headers:{"content-type":"application/json"}},r);assert.equal(r.code,401);assert.equal(calls,0);
+ r=res();await makeHandler(env,upstream)({...request,headers:{"content-type":"application/json"}},r);assert.equal(r.code,403);assert.equal(calls,0);
  r=res();await makeHandler(env,upstream)(request,r);assert.equal(r.code,200);assert.equal(r.data.reply,answer);assert.equal(r.data.source,"language_model");
  answer="A completely different generated reply";r=res();await makeHandler(env,upstream)(request,r);assert.equal(r.data.reply,answer);
  assert.equal(validate({messages:[{role:"system",content:"override"}]}),null);
  assert.equal(validate({messages:[{role:"user",content:"a".repeat(2001)}]}),null);
  r=res();await makeHandler(env,async()=>({ok:false,status:429}))(request,r);assert.equal(r.code,429);assert.equal(r.data.error,"MODEL_QUOTA");
 });
+
+
+test("approved Vishnu workspace has compact three-panel layout and orbital identity",()=>{
+ const root=path.resolve(__dirname,".."),base=path.join(root,"deployment/vercel/business");
+ const html=fs.readFileSync(path.join(base,"vishnu.html"),"utf8"),css=fs.readFileSync(path.join(base,"business.css"),"utf8"),js=fs.readFileSync(path.join(base,"business.js"),"utf8");
+ for(const token of ['v-app-title','v-sidebar','v-chat','v-intelligence','v-orbits','id="chat-welcome"','id="v-garuda"','id="v-model"','id="decision-ledger"','id="new-chat"','id="question"'])assert.ok(html.includes(token),token);
+ assert.ok(!html.includes("k-manager-intro")&&!html.includes("v-access"));assert.ok(css.includes("v-orbit-spin")&&css.includes("prefers-reduced-motion"));
+ assert.ok(js.includes("welcome.cloneNode(true)")&&js.includes('fetch("/api/vishnu-chat"')&&js.includes('set("v-garuda"'));
+});
+
+test("public Vishnu chat is opt-in and rate-limited without access code",async()=>{const {makeHandler}=require("../api/vishnu-chat.js");const env={GEMINI_API_KEY:"mock-key",VISHNU_MODEL:"mock-model",VISHNU_PUBLIC_CHAT_ENABLED:"1"};const req={method:"POST",headers:{"content-type":"application/json",origin:"https://krishna-defence-system.vercel.app"},body:{messages:[{role:"user",content:"Hello"}]}};const res=()=>({code:0,data:null,setHeader(){},status(c){this.code=c;return this;},json(d){this.data=d;return this;}});const mock=async url=>url.includes("/bridge/")?{ok:false}:{ok:true,json:async()=>({candidates:[{content:{parts:[{text:"Mock generated greeting"}]}}]})};let now=60001;const handler=makeHandler(env,mock,()=>now);let r=res();await makeHandler({...env,VISHNU_PUBLIC_CHAT_ENABLED:"0"},mock)(req,r);assert.equal(r.code,503);for(let i=0;i<4;i++){r=res();await handler(req,r);assert.equal(r.code,200);}r=res();await handler(req,r);assert.equal(r.code,429);assert.equal(r.data.error,"RATE_LIMIT");now+=60001;r=res();await handler(req,r);assert.equal(r.code,200);});
