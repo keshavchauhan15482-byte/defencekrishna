@@ -28,3 +28,41 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline-color:#b1d9ff}
 @keyframes k-copy-rise{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
 @media(max-width:740px){.k-intro h1{font-size:clamp(42px,10vw,70px)}.k-intro>p br{display:none}}
 @media(prefers-reduced-motion:reduce){.k-intro,.k-intro *{animation:none!important;transform:none!important;opacity:1;filter:none}}
+
+
+/* Vishnu manager workspace — scoped, never changes the landing page or globe. */
+.v-workspace{background:radial-gradient(ellipse at 75% 0%,#30285d55,transparent 43%),radial-gradient(ellipse at 8% 35%,#173d5355,transparent 40%),#090c16!important}
+.v-workspace .k-manager-intro{padding-top:38px;padding-bottom:20px}
+.v-workspace .k-manager-intro h1{margin:12px 0;font-size:clamp(36px,4.6vw,67px);line-height:1.05}
+.v-workspace .k-manager-intro p{font-size:14px;color:#b4bfd2}
+.v-workspace .k-manager-strip{background:linear-gradient(115deg,#17263a,#161a31,#241c3b);border-color:#a0b7ff2b}
+.v-workspace .k-manager-strip strong{font-size:16px}
+.v-workspace .k-workspace{grid-template-columns:220px minmax(0,1fr) 260px;gap:12px;align-items:stretch}
+.v-workspace .k-panel{border:1px solid #a6baff2a;background:linear-gradient(150deg,#162238,#101624 72%);box-shadow:0 20px 60px #02050c55;overflow:hidden}
+.v-workspace .k-rail{background:linear-gradient(150deg,#192639,#111729)}
+.v-workspace .k-identity .k-glyph{background:linear-gradient(140deg,#81dfff,#ae9dff);color:#11182c;border:0;box-shadow:0 0 25px #8bb8ff33}
+.v-workspace .k-rail button{border:0;padding:12px;border-radius:9px;margin:4px 0;color:#c5d0e5}
+.v-workspace .k-rail button:hover{background:#91a9ff13;color:white}
+.v-workspace .k-rail .v-new{background:#a1bbff19;border:1px solid #a1bbff45;color:#d4e5ff;margin:14px 0 22px;font-weight:650}
+.v-workspace .k-chat{display:flex;flex-direction:column;min-height:690px}
+.v-workspace .k-chat-head{padding:18px 22px;background:#11192c;border-color:#a1b7ff22}
+.v-workspace .k-chat-head .k-eyebrow{color:#a8d9ff;letter-spacing:.09em}
+.v-workspace .k-conversation{height:clamp(320px,45vh,520px);flex:1;padding:24px;scrollbar-color:#33445f transparent}
+.v-empty{display:grid;place-items:center;text-align:center;align-content:center;min-height:300px;color:#b3c1d7}
+.v-empty h2{margin:22px 0 0;font-size:32px;color:#f1f5ff}
+.v-empty p{max-width:330px;font-size:14px}.v-orb{display:grid;place-items:center;width:78px;height:78px;border-radius:25px;font-size:36px;font-weight:700;color:#111a35;background:linear-gradient(140deg,#b3f1ff,#a29bff,#d0a6f5);box-shadow:0 0 65px #8c9cff45,0 15px 25px #0004;transform:rotate(-6deg)}
+.v-workspace .k-message{background:#17243b;border-color:#93b2ff26;border-radius:15px;padding:15px 18px;max-width:94%}
+.v-workspace .k-message.user{background:#26385b;border-color:#a6b2ff38}
+.v-workspace .k-message p{line-height:1.75;font-size:14px}
+.v-workspace .k-composer{padding:18px;background:#101827;border-color:#a6baff25}
+.v-workspace .k-composer>input,.v-workspace .k-composer textarea{width:100%;border:1px solid #a7bfff35;background:#0b1321;color:#eef3ff;border-radius:10px;padding:10px;font:inherit}
+.v-workspace .k-composer>input{margin:6px 0 12px;font-size:12px}
+.v-workspace .k-composer textarea{resize:vertical;min-height:70px;max-height:180px;min-width:0;flex:1}
+.v-workspace .k-composer>div{align-items:flex-end}
+.v-workspace .k-composer button:disabled{opacity:.5;cursor:wait}
+.v-workspace #chat-status{min-height:1.5em;margin:5px 0;font-size:12px;color:#a8d9ff;overflow-wrap:anywhere}
+.v-workspace .k-evidence h2{font-size:22px}.v-workspace .k-receipt{background:#1a263a;border-color:#9bb6ff29}
+.v-workspace .k-receipt:hover{border-color:#9fcaff}
+.v-workspace .k-boundary{border-color:#a6baff20}
+@media(max-width:1000px){.v-workspace .k-workspace{grid-template-columns:185px minmax(0,1fr)}.v-workspace .k-evidence{grid-column:1/-1}}
+@media(max-width:740px){.v-workspace .k-workspace{grid-template-columns:1fr}.v-workspace .k-rail{grid-template-columns:1fr 1fr}.v-workspace .k-rail .v-new{grid-column:1/-1;margin:0}.v-workspace .k-chat{min-height:580px}.v-workspace .k-conversation{padding:14px}.v-workspace .k-evidence{grid-column:auto}.v-empty{min-height:260px}.v-workspace .k-manager-strip strong{font-size:14px}}
