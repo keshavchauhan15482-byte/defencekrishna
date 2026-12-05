@@ -77,3 +77,23 @@ test("historical state replay is separate from live risk",()=>{
 });
 
 test("archived memory counts are explicit and private",async()=>{const {archiveCounts}=await import("../deployment/vercel/archive_counts.mjs");assert.deepEqual(archiveCounts(JSON.stringify({learnedPatterns:[{token:"private",syntheticMutationsCount:3},{token:"private2"},{syntheticMutationsCount:-1}]})),{patterns:3,generated:3,reported:1});});
+
+test("business landing, technology and manager workspace retain evidence boundaries",()=>{
+ const root=path.resolve(__dirname,"..");cp.execFileSync(process.execPath,["deployment/vercel/build_site.mjs"],{cwd:root});
+ const read=name=>fs.readFileSync(path.join(root,"public",name),"utf8");
+ const home=read("home.html"),v=read("vishnu.html"),tech=read("technology.html"),consolePage=read("console.html");
+ assert.ok(home.includes('id="network-globe"')&&home.includes('href="/console"'));
+ for(const name of ["Garuda AI","Arjuna","Krishna","Sudarshan","Vishnu AI","Pramaan","Genesis","Trikal","Ananta","Sarthi"])assert.ok(tech.includes(name),name);
+ assert.ok(v.includes("ARTIFICIAL SECURITY MANAGER")&&v.includes("RECORD-VIEWER FALLBACK")&&v.includes("Private approval ledger"));
+ assert.ok(consolePage.includes('href="/vishnu"')&&consolePage.includes('data-evidence-mode="real-only"'));
+ for(const name of ["business.js","manager-evidence.js"])cp.execFileSync(process.execPath,["--check",path.join(root,"public",name)]);
+ const config=JSON.parse(fs.readFileSync(path.join(root,"vercel.json"),"utf8"));for(const route of ["/","/console","/technology","/vishnu","/bridge/live/events"])assert.ok(config.rewrites.some(r=>r.source===route));
+});
+test("manager viewer uses evidence and does not fabricate approvals",()=>{
+ const E=require("../deployment/vercel/business/manager-evidence.js"),now=1760000000,d={server_epoch_seconds:now,site_activity:{total_requests:51},fixture_receipts:{source:"server_recorded_fixture_denials",scope:"synthetic_fixture_only",events:[{id:9,lane:"ARJUNA",reason:"DEMO_PORT_SCAN",status:403,decision:"DENY",observed_at:now-1,event_prediction_probability:null}]}};
+ assert.match(E.answer("Explain receipt #9",d,now),/Receipt #9/);assert.match(E.answer("Explain receipt #9",d,now),/not a Vishnu approval/);
+ assert.match(E.answer("Explain receipt #9",d,now+100),/unavailable/);
+ assert.match(E.answer("What can Vishnu approve?",d,now),/not execution/);
+ assert.match(E.answer("approve now",d,now),/Read-only/);
+ assert.match(E.answer("Show page requests",d,now),/51/);
+});
