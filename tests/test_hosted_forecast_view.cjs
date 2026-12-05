@@ -113,3 +113,12 @@ test("Vishnu generates replies only through configured model and never invents f
  assert.equal(validate({messages:[{role:"user",content:"a".repeat(2001)}]}),null);
  r=res();await makeHandler(env,async()=>({ok:false,status:429}))(request,r);assert.equal(r.code,429);assert.equal(r.data.error,"MODEL_QUOTA");
 });
+
+
+test("approved Vishnu workspace has compact three-panel layout and orbital identity",()=>{
+ const root=path.resolve(__dirname,".."),base=path.join(root,"deployment/vercel/business");
+ const html=fs.readFileSync(path.join(base,"vishnu.html"),"utf8"),css=fs.readFileSync(path.join(base,"business.css"),"utf8"),js=fs.readFileSync(path.join(base,"business.js"),"utf8");
+ for(const token of ['v-app-title','v-sidebar','v-chat','v-intelligence','v-orbits','id="chat-welcome"','id="v-access-settings"','id="v-garuda"','id="v-model"','id="decision-ledger"','id="new-chat"','id="question"'])assert.ok(html.includes(token),token);
+ assert.ok(!html.includes("k-manager-intro"));assert.ok(css.includes("v-orbit-spin")&&css.includes("prefers-reduced-motion"));
+ assert.ok(js.includes("welcome.cloneNode(true)")&&js.includes('fetch("/api/vishnu-chat"')&&js.includes('set("v-garuda"'));
+});
