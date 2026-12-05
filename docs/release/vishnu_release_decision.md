@@ -104,3 +104,11 @@ selected automatically. A failed registration may be retried from the
 completed job. No active production model changes, external dataset download,
 or new paid resource. Integration tests verify persistent registration,
 idempotent replay, unchanged incumbent, restart rollback and scope rejection.
+
+## GENESIS integration regression correction
+Run 47485266525 had 529 passing tests and one failure: the inherited synthetic
+final cohort was shifted above the validation threshold and correctly rejected.
+The integration test now uses the registry's already tested lower-offset positive
+control, and separately asserts that the original shifted cohort is rejected
+without a registry write. No threshold, training algorithm, or acceptance rule
+has been weakened. Both paths require re-verification before merge.

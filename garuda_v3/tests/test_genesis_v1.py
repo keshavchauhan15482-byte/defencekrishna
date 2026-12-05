@@ -1,4 +1,5 @@
 import tempfile
+import numpy as np
 import unittest
 from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -30,13 +31,26 @@ class GenesisTests(unittest.TestCase):
         self.cohorts[1][0][0,0]+=1
         with self.assertRaises(ValueError):self.run_job()
 
+    def prepare_positive_control(self):
+        # Match the registry's independently exercised synthetic positive
+        # control, with both labels in each group. The original +.09 final
+        # offset remains a negative control; no evaluation gate is relaxed.
+        def cohort(n,offset,prefix):
+            y=np.arange(n)%2
+            x=(np.where(y==1,2.,-2.)+offset+np.arange(n)*.00001).reshape(-1,1)
+            return x,y,np.array([prefix+str((i//2)%2) for i in range(n)])
+        self.cohorts=(cohort(200,0,"r"),cohort(40,.03,"n"),cohort(240,.06,"v"),cohort(240,-.09,"f"))
+        self.m=prepare(self.model,self.cohorts,tenant="org-a",job_id="job1",source_hashes=["b"*64],expires_at=1100,reviewer_key_id=key_id(self.key.public_key()))
+
     def test_signed_learning_persists_candidate_without_selection(self):
+        self.prepare_positive_control()
         from garuda_v3.v2_shadow_registry import ShadowRegistry
         import numpy as np
         registry=ShadowRegistry(Path(self.ledger.path).with_name("models.db"),"org-a")
         args=dict(registry=registry,manifest=self.m,signature=self.key.sign(canonical(self.m)).hex(),
             reviewer_public=self.key.public_key(),tenant="org-a",now=1000)
         result=self.ledger.run_and_register(self.model,self.cohorts,**args)
+        self.assertEqual(result["job"]["report"]["evaluation"]["candidate_status"],"REVIEW_CANDIDATE")
         self.assertIsNotNone(result["registration"])
         self.assertFalse(result["candidate_selected"])
         self.assertFalse(result["promotion_authorized"])
@@ -56,3 +70,13 @@ class GenesisTests(unittest.TestCase):
             self.ledger.run_and_register(self.model,self.cohorts,registry=registry,manifest=self.m,
                 signature=self.key.sign(canonical(self.m)).hex(),reviewer_public=self.key.public_key(),tenant="org-a",now=1000)
         self.assertEqual(self.run_job()["status"],"OFFLINE_EVALUATED")
+
+    def test_rejected_candidate_is_not_registered(self):
+        from garuda_v3.v2_shadow_registry import ShadowRegistry
+        registry=ShadowRegistry(Path(self.ledger.path).with_name("models.db"),"org-a")
+        result=self.ledger.run_and_register(self.model,self.cohorts,registry=registry,manifest=self.m,
+            signature=self.key.sign(canonical(self.m)).hex(),reviewer_public=self.key.public_key(),tenant="org-a",now=1000)
+        self.assertEqual(result["job"]["report"]["evaluation"]["candidate_status"],"NOT_QUALIFIED")
+        self.assertIsNone(result["registration"])
+        self.assertFalse(result["candidate_selected"])
+        self.assertEqual(registry.history(),[])
