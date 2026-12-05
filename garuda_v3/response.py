@@ -2,6 +2,7 @@
 Automation is limited to an explicitly armed lab IP; graph risk never invents IP attribution.
 """
 import hashlib,ipaddress,json,time,uuid
+from .sarthi_manager import assess_signal
 
 LAB_NETS=[ipaddress.ip_network(n) for n in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','192.0.2.0/24','198.51.100.0/24','203.0.113.0/24')]
 class ResponseCoordinator:
@@ -80,6 +81,10 @@ class ResponseCoordinator:
             elif alert:
                 event['sudarshana']='standby_unapproved_forecast'
                 event['containment_gate']='Garuda forecast remains shadow-only until evidence gate approves autonomous unknown containment'
+            # Sarthi records routine approvals only; existing authorization gates stay intact.
+            event['sarthi'] = assess_signal(
+                supported=bool(support_enforced and support_permits),
+                alert=alert, reviewed_match=bool(match))
             self.policy.event('defence_signal',dict(id=event['id'],route=route,fingerprint=fingerprint,sudarshana=event['sudarshana'],runtime_support_status=event['runtime_support_status']))
             self._save(event)
             return event
