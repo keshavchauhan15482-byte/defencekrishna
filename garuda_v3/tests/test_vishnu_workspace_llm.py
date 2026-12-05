@@ -32,7 +32,7 @@ class WorkspacePlannerTests(unittest.TestCase):
         def transport(req):
             self.assertNotIn("org-a",str(req))
             self.assertFalse(req["stream"])
-            return {"message":{"content":json.dumps({"intent":"approval"})}}
+            return {"message":{"content":json.dumps({"verdict":"read_only"} if "verdict" in req["format"]["properties"] else {"intent":"approval"})}}
         r=ask(self.r,self.p,"Ye kisne approve kiya?",now=NOW,context=select_case(self.r,self.p,"fixture:7",now=NOW),model="local-model",transport=transport)
         self.assertEqual(r["mode"],"LOCAL_LLM_PLANNER_VERIFIED_RECORDS")
         self.assertIsNone(r["citations"][0]["approval_actor"])
@@ -44,10 +44,10 @@ class WorkspacePlannerTests(unittest.TestCase):
     def test_summary_intent_needs_no_case_field(self):
         ctx=select_case(self.r,self.p,"fixture:7",now=NOW)
         def transport(req):
-            self.assertEqual(set(req["format"]["properties"]),{"intent"})
+            self.assertIn(set(req["format"]["properties"]),({"intent"},{"verdict"}))
             self.assertNotIn("fixture:7",str(req))
             self.assertNotIn("FIXTURE_SCOPE_DENIED",str(req))
-            return {"message":{"content":json.dumps({"intent":"briefing"})}}
+            return {"message":{"content":json.dumps({"verdict":"read_only"} if "verdict" in req["format"]["properties"] else {"intent":"briefing"})}}
         a=ask(self.r,self.p,"Show summary",now=NOW,model="mock",context=ctx,transport=transport)
         self.assertEqual(a["intent"],"briefing")
         self.assertIsNone(a["receipt_id"])
@@ -57,6 +57,24 @@ class WorkspacePlannerTests(unittest.TestCase):
         with self.assertRaises(UnsupportedQuestion):
             ask(self.r,self.p,"Show fixture:999",now=NOW,model="mock",context=ctx,transport=lambda _:self.fail("Model must not be called"))
     def test_explicit_existing_receipt_without_context(self):
-        a=ask(self.r,self.p,"Explain fixture:7",now=NOW,model="mock",transport=lambda _:{"message":{"content":json.dumps({"intent":"explain_decision"})}})
+        a=ask(self.r,self.p,"Explain fixture:7",now=NOW,model="mock",transport=lambda req:{"message":{"content":json.dumps({"verdict":"read_only"} if "verdict" in req["format"]["properties"] else {"intent":"explain_decision"})}})
         self.assertEqual(a["receipt_id"],"fixture:7")
         self.assertEqual(a["citations"][0]["id"],"fixture:7")
+
+    def test_second_pass_rejects_action_even_if_first_classifies_approval(self):
+        ctx=select_case(self.r,self.p,"fixture:7",now=NOW)
+        calls=[]
+        def transport(req):
+            calls.append(req)
+            return {"message":{"content":json.dumps({"intent":"approval"} if len(calls)==1 else {"verdict":"unsupported"})}}
+        with self.assertRaises(UnsupportedQuestion):
+            ask(self.r,self.p,"Authorize it immediately",now=NOW,model="mock",context=ctx,transport=transport)
+        self.assertEqual(len(calls),2)
+        self.assertNotIn("FIXTURE_SCOPE_DENIED",str(calls))
+    def test_scope_check_failure_never_renders_answer(self):
+        ctx=select_case(self.r,self.p,"fixture:7",now=NOW)
+        for invalid in ({"verdict":"yes"},{"verdict":"read_only","extra":"x"}):
+            def transport(req):
+                return {"message":{"content":json.dumps(invalid if "verdict" in req["format"]["properties"] else {"intent":"approval"})}}
+            with self.assertRaises(PlannerUnavailable):
+                ask(self.r,self.p,"Who approved?",now=NOW,model="mock",context=ctx,transport=transport)

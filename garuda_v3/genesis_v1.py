@@ -79,3 +79,23 @@ class GenesisLedger:
             with closing(sqlite3.connect(self.path,timeout=5)) as c,c:
                 c.execute("UPDATE genesis_jobs SET state='FAILED' WHERE tenant=? AND job_id=?",(tenant,job))
             raise
+
+    def run_and_register(self,incumbent,cohorts,*,registry,manifest,signature,reviewer_public,tenant,now):
+        """Register a completed signed rehearsal for offline review; never select it.
+
+        A completed ledger job is replayable if the registry transaction fails.
+        Both local stores are trusted-host rehearsal adapters, not production
+        authentication boundaries. Registry selection requires a separate call.
+        """
+        from .v2_shadow_registry import ShadowRegistry
+        if not isinstance(registry,ShadowRegistry) or registry.tenant!=tenant:
+            raise PermissionError("Scoped offline registry required")
+        result=self.run(incumbent,cohorts,manifest=manifest,signature=signature,
+            reviewer_public=reviewer_public,tenant=tenant,now=now)
+        registration=None
+        if result["report"]["evaluation"]["candidate_status"]=="REVIEW_CANDIDATE":
+            registry.initialize(incumbent)
+            registration=registry.register(result["report"])
+        return {"job":result,"registration":registration,
+            "scope":"offline_review_only","candidate_selected":False,
+            "production_learning_enabled":False,"promotion_authorized":False}

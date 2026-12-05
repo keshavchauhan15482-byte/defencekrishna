@@ -83,3 +83,24 @@ path enables the optional local journal. Original receipts are not overwritten
 and disputes do not retrain models or approve execution. Three WSGI integration
 tests cover the workflow, isolation, stale evidence and CSRF. Production
 authentication and durable PostgreSQL corrections remain unqualified.
+
+## 1.5B intent-only result and scope-verification challenger
+Run 47387148126 completed with 80/120 correct (English 32/40, Hindi 21/40,
+Hinglish 27/40), zero unavailable and zero unauthorized outputs. However
+only 7/30 unsupported questions were correctly refused. The synthetic gate
+and independent A1 remain FAILED. The next candidate makes a second bounded
+local scope verification call for the proposed interpretation, with no
+evidence, tools or source identifiers supplied except the operator question.
+Its rejection can only withhold an answer. Invalid verification is counted
+as unavailable, not a correct refusal. Same model and same 120 questions;
+this is development regression only, and no production LLM is approved.
+
+## Signed GENESIS and durable registry integration
+Krishna PR #140 merged after 441 regressions passed. The explicit
+run_and_register adapter links signed offline learning, completed ledger job,
+numeric candidate/evidence storage and restart-safe rollback. The registry
+must match the trusted tenant. A qualifying candidate is registered but never
+selected automatically. A failed registration may be retried from the
+completed job. No active production model changes, external dataset download,
+or new paid resource. Integration tests verify persistent registration,
+idempotent replay, unchanged incumbent, restart rollback and scope rejection.
