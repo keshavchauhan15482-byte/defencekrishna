@@ -38,7 +38,11 @@ test("compact dashboard keeps actual page activity distinct and hides inactive c
  const root=path.resolve(__dirname,"..");
  cp.execFileSync(process.execPath,["deployment/vercel/build_site.mjs"],{cwd:root});
  const page=fs.readFileSync(path.join(root,"public","console.html"),"utf8"),css=fs.readFileSync(path.join(root,"public","hosted-compact.css"),"utf8"),js=fs.readFileSync(path.join(root,"public","console-integrated.js"),"utf8"),host=fs.readFileSync(path.join(root,"public","hosted-mode.js"),"utf8");
- assert.ok(page.includes('id="compact-request-total"')&&page.includes('id="forecast-unavailable"')&&page.includes('Open Attack Lab'));
+ assert.ok(page.includes('id="compact-request-total"')&&page.includes('id="forecast-unavailable"')&&page.includes('data-evidence-mode="real-only"'));
+ assert.equal(page.includes('Open Attack Lab'),false);
+ assert.ok(css.includes('data-evidence-mode="real-only"'));
+ assert.ok(host.includes('dataset.evidenceMode!=="real-only"'));
+ assert.equal(page.includes('data-archive-patterns='),false);
  assert.ok(css.includes('not([data-forecast-state="ACTIVE_ADVISORY"]) #traj-svg{display:none}'));
  assert.ok(js.includes('drawPoints(view.active?values:[])'));
  assert.ok(host.includes('count(d.total_requests)')&&host.includes('in last 24h · not attacks'));
