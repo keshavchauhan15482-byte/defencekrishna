@@ -5,7 +5,6 @@
 import {readFileSync, writeFileSync, mkdirSync, copyFileSync} from "node:fs";
 import {resolve, dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {archiveCounts} from "./archive_counts.mjs";
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"../..");
 const target=join(root,"public");
@@ -24,14 +23,14 @@ const scripts=["forecast-view.js",...assets.filter(x=>x.endsWith(".js")),"hosted
   .map(x=>'<script src="/'+x+'"></script>').join("\n");
 if (!html.includes("</head>") || !html.includes("</body>"))throw Error("Expected console.html document");
 html=html.replace("</head>",styles+"\n</head>").replace("</body>",scripts+"\n</body>");
-const banner='<div id="hosting-boundary" role="status" style="padding:12px 3%;background:#1c1720;color:#f0b97e;border-bottom:1px solid #ff925455;font-size:12px">VERCEL HOSTED MODE · Hosted HTTP monitoring and request guards need no local setup. Optional packet forecasts require genuine supported captures. Attack scenarios run fixed synthetic server-side policy checks, not real attack executions. File analysis remains private.</div>';
+const banner='<div id="hosting-boundary" role="status" style="padding:12px 3%;background:#1c1720;color:#f0b97e;border-bottom:1px solid #ff925455;font-size:12px">VERCEL HOSTED MODE · Hosted HTTP monitoring and request guards need no local setup. Optional packet forecasts require genuine supported captures. Real-evidence dashboard: synthetic scenarios and historical aggregates are excluded from operational metrics. File analysis remains private.</div>';
 html=html.replace("<main>",banner+"\n<main>");
 html=html.replace(/<body([^>]*)>/,(_m,attrs)=>'<body'+(attrs.includes("class=")?attrs.replace(/class="([^"]*)"/,(_a,v)=>'class="'+v+' hosted-compact"'):attrs+' class="hosted-compact"')+'>');
-html=html.replace(/<nav>.*?<\/nav>/,'<nav><a href="#prediction">Prediction</a><a href="#lab">Attack lab</a><a href="#live-defence-proof">HTTP defence</a><a href="#intelligence">System</a></nav>');
+html=html.replace(/<nav>.*?<\/nav>/,'<nav><a href="#prediction">Prediction</a><a href="#intelligence">System</a></nav>');
 html=html.replace('<section class="workspace">','<section class="workspace" id="prediction" data-forecast-state="WAITING">');
 html=html.replace('<div id="future" class="future">','<div id="forecast-freshness" role="status"><b id="forecast-status">Waiting for model</b><span id="forecast-cutoff"></span><span id="forecast-expiry"></span></div><div id="future" class="future">');
 // Hosted-only dashboard: actual HTTP observation and model forecasting are separate.
-html=html.replace('<h1>See the threat.<br><span>Before the impact.</span></h1>','<h1>See the threat. <span>Before the impact.</span></h1><div class="compact-actions"><a class="primary" href="#lab">Open Attack Lab</a><a class="primary" href="#live-defence-proof">Verify HTTP defence</a></div>');
+html=html.replace('<h1>See the threat.<br><span>Before the impact.</span></h1>','<h1>See the threat. <span>Before the impact.</span></h1>');
 html=html.replace('<section class="metrics">','<section class="metrics"><article><label>OBSERVED PAGE REQUESTS</label><strong id="compact-request-total">—</strong><small id="compact-request-detail">Connecting to cloud</small></article>');
 html=html.replace('<div id="future" class="future">','<p id="forecast-unavailable" role="status">Waiting for a fresh, supported packet capture. Cloud HTTP activity is independent.</p><div id="future" class="future">');
 html=html.replace('<section class="metrics">','<section class="metrics"><article><label>LIVE HTTP RISK INDEX</label><strong id="observed-risk-score">—</strong><small id="observed-risk-detail">Waiting for measured fixture activity</small></article>');
@@ -55,8 +54,11 @@ html=html.replace('<details id="packet-archive">',"<section id=\"packet-state-re
 if(!html.includes('id="packet-state-replay"'))throw Error("Packet replay anchor missing");
 html=html.replace('<a href="#live-defence-proof" class="primary">Verify HTTP defence</a>',"<details id=\"pattern-memory-panel\" open><summary><b>Adaptive pattern memory</b> · <span id=\"pattern-memory-status\">Connecting</span></summary><p class=\"muted\">Verified synthetic fixture categories update bounded review profiles. Repeated receipts advance versions at 2, 4 and 8 confirmations. No automatic rule promotion or model weight retraining.</p><div id=\"pattern-memory-profiles\" aria-live=\"polite\"></div></details><a href=\"#live-defence-proof\" class=\"primary\">Verify HTTP defence</a>");
 if(!html.includes('id="pattern-memory-panel"'))throw Error("Pattern memory anchor missing");
-const archive=archiveCounts(readFileSync(join(root,"counter-memory.json"),"utf8"));
-html=html.replace('id="pattern-memory-panel"','id="pattern-memory-panel" data-archive-patterns="'+archive.patterns+'" data-archive-generated="'+archive.generated+'" data-archive-reported="'+archive.reported+'"');
-console.log("Archive aggregate only: patterns="+archive.patterns+" recorded_generated_mutations="+archive.generated+" rows_with_counts="+archive.reported);
+// Real-evidence hosted view does not publish archive or demo aggregates.
+html=html.replace('id="hosting-boundary"','id="hosting-boundary" data-evidence-mode="real-only"');
+html=html.replace('<label>BLOCKS CONFIRMED</label><strong id="blocked">0</strong><small>Local HTTP probes rejected</small>','<label>REAL INCIDENT BLOCKS</label><strong id="blocked">—</strong><small>No verified production incident source</small>');
+html=html.replace('<label>THREATS OBSERVED</label><strong id="threats">0</strong><small>This session · model alerts</small>','<label>CONFIRMED REAL INCIDENTS</label><strong id="threats">—</strong><small>No independently verified incident source</small>');
+html=html.replace('<label>PATTERNS SAVED</label>','<label>REVIEWED PRODUCTION PATTERNS</label>').replace('<label>MUTATIONS VALIDATED</label>','<label>VALIDATED PRODUCTION UPDATES</label>');
+html=html.replace('<small>Backend memory count</small>','<small>No verified production learning source</small>').replace('<small>N/A until mutation runtime connected</small>','<small>No verified production promotion source</small>');
 writeFileSync(join(target,"console.html"),html,"utf8");
 console.log("Krishna premium console prepared for Vercel (no packet/model secrets copied)");

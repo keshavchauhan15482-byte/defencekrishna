@@ -469,8 +469,14 @@ function boot(){
   // The live sensor feed is supported; arbitrary model upload and recorded
   // attack campaigns require a separate authenticated inference service.
   setDisabled("analyze-file",reason);
-  addHostedDefenceLab();
-  addRealHttpDefenceProof();
+  // Public deployment must not execute demonstration scenarios.
+  if(document.getElementById("hosting-boundary")?.dataset.evidenceMode!=="real-only"){
+    addHostedDefenceLab();
+    addRealHttpDefenceProof();
+  }else{
+    setDisabled("campaign","Demonstrations disabled on real-evidence dashboard");
+    setDisabled("manual-replay","Historical replay is not a live test");
+  }
   const status=document.getElementById("upload-status");
   if(status)status.textContent="Model file analysis requires a private inference backend; unavailable on this public static site.";
   // Demo fixture decisions share the verified HTTP counter and receipt feed.
