@@ -4,13 +4,13 @@
  */
 
 const assert = require('assert');
-const { anomalyDetector, StatisticalAnomalyDetector } = require('./statistical-anomaly-detector');
-const { semanticExtractor, SemanticFeatureExtractor } = require('./semantic-feature-extractor');
-const { behavioralSequenceModel, BehavioralSequenceModel } = require('./behavioral-sequence-model');
-const { reinforcementMutationGenerator, ReinforcementMutationGenerator } = require('./reinforcement-mutation-generator');
-const { metaLearnerFusion, MetaLearnerFusion } = require('./meta-learner-fusion');
-const { DetectionEngine } = require('./detection-engine');
-const { CounterEngine } = require('./counter-engine');
+const { anomalyDetector, StatisticalAnomalyDetector } = require('../../src/defence/statistical-anomaly-detector');
+const { semanticExtractor, SemanticFeatureExtractor } = require('../../src/defence/semantic-feature-extractor');
+const { behavioralSequenceModel, BehavioralSequenceModel } = require('../../src/defence/behavioral-sequence-model');
+const { reinforcementMutationGenerator, ReinforcementMutationGenerator } = require('../../src/defence/reinforcement-mutation-generator');
+const { metaLearnerFusion, MetaLearnerFusion } = require('../../src/defence/meta-learner-fusion');
+const { DetectionEngine } = require('../../src/defence/detection-engine');
+const { CounterEngine } = require('../../src/defence/counter-engine');
 
 console.log('================================================================================');
 console.log('🧠  BHARAT CYBER SHIELD — ADVANCED 5-LAYER AI & STATISTICAL ML AUDIT');

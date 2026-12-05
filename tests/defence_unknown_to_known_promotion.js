@@ -1,10 +1,10 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const v2 = require('../defence-stack-v2-patch');
-const { DetectionEngine } = require('../detection-engine');
-const { CounterEngine } = require('../counter-engine');
-const { BloomFilter } = require('../bloom-filter');
+const v2 = require('../src/defence/defence-stack-v2-patch');
+const { DetectionEngine } = require('../src/defence/detection-engine');
+const { CounterEngine } = require('../src/defence/counter-engine');
+const { BloomFilter } = require('../src/defence/bloom-filter');
 
 function isolatedCounter() {
   const counter = new CounterEngine();

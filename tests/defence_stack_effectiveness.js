@@ -1,10 +1,10 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-require('../defence-stack-v6-patch');
-const { DetectionEngine } = require('../detection-engine');
-const { CounterEngine } = require('../counter-engine');
-const { BloomFilter } = require('../bloom-filter');
+require('../src/defence/defence-stack-v6-patch');
+const { DetectionEngine } = require('../src/defence/detection-engine');
+const { CounterEngine } = require('../src/defence/counter-engine');
+const { BloomFilter } = require('../src/defence/bloom-filter');
 
 function request({ ip = '192.0.2.10', method = 'POST', path = '/api/input', payload = '', query = {}, body = null, rawBodyStr = null, headers = {} } = {}) {
   const actualBody = body === null ? (payload ? { payload } : {}) : body;

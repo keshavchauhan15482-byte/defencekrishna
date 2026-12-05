@@ -14,9 +14,9 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const { DetectionEngine } = require('./detection-engine');
-const { CounterEngine } = require('./counter-engine');
-const { SudarshanaCore } = require('./sudarshana-core');
+const { DetectionEngine } = require('../../src/defence/detection-engine');
+const { CounterEngine } = require('../../src/defence/counter-engine');
+const { SudarshanaCore } = require('../../src/defence/sudarshana-core');
 
 const counterEngine = new CounterEngine();
 const detectionEngine = new DetectionEngine(counterEngine);

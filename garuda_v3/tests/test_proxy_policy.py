@@ -22,6 +22,7 @@ class ProxyPolicyTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[2]
         backend=http.server.HTTPServer(('127.0.0.1',0),Upstream);threading.Thread(target=backend.serve_forever,daemon=True).start()
         with tempfile.TemporaryDirectory() as folder:
+            shutil.copytree(root/'src'/'defence', Path(folder)/'src'/'defence')
             for p in root.iterdir():
                 if p.suffix in ('.js','.json','.html'):shutil.copy(p,folder)
             store=PolicyStore(Path(folder)/'runtime',key='k'*40,allowed_cidrs=['198.51.100.0/24'],enforce=True)

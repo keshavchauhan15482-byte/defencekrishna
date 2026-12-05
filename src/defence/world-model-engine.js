@@ -17,9 +17,9 @@ class NetworkWorldModel {
       'Port Scan Sequence Entropy', 'IP Fragmentation Flag', 'TCP Retransmission Ratio'
     ];
 
-    let weightsPath = path.join(__dirname, 'trained_world_model_weights.json');
+    let weightsPath = path.join(__dirname, '../..', 'trained_world_model_weights.json');
     if (!fs.existsSync(weightsPath)) {
-      weightsPath = path.join(__dirname, 'ntro-world-model', 'trained_world_model_weights.json');
+      weightsPath = path.join(__dirname, '../..', 'ntro-world-model', 'trained_world_model_weights.json');
     }
 
     try {

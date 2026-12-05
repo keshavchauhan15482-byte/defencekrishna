@@ -2,8 +2,8 @@
 const http = require('http');
 const fs   = require('fs');
 const path = require('path');
-const INCIDENT_PATH = path.join(__dirname, 'incident-history.json');
-const COUNTER_PATH  = path.join(__dirname, 'counter-memory.json');
+const INCIDENT_PATH = path.join(__dirname, '../..', 'incident-history.json');
+const COUNTER_PATH  = path.join(__dirname, '../..', 'counter-memory.json');
 const OLLAMA_MODEL  = 'llama3.2:3b';
 const OLLAMA_TIMEOUT_MS = 18000;
 

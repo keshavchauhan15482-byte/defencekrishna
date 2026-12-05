@@ -15,7 +15,7 @@
 const http = require('http');
 const crypto = require('crypto');
 const net = require('net');
-const { PolicyGuard } = require('./policy-guard');
+const { PolicyGuard } = require('./src/defence/policy-guard');
 const v3Policy = new PolicyGuard(process.env.GARUDA_POLICY_FILE, process.env.GARUDA_POLICY_KEY);
 const managementToken = process.env.GARUDA_OPERATOR_TOKEN || '';
 function validManagementToken(req) {
@@ -28,11 +28,11 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
-const { DetectionEngine } = require('./detection-engine');
-const { CounterEngine } = require('./counter-engine');
-const { AutonomousRedTeamFuzzer } = require('./autonomous-red-team-fuzzer');
-const { SudarshanaCore } = require('./sudarshana-core');
-const { worldModel } = require('./world-model-engine');
+const { DetectionEngine } = require('./src/defence/detection-engine');
+const { CounterEngine } = require('./src/defence/counter-engine');
+const { AutonomousRedTeamFuzzer } = require('./src/defence/autonomous-red-team-fuzzer');
+const { SudarshanaCore } = require('./src/defence/sudarshana-core');
+const { worldModel } = require('./src/defence/world-model-engine');
 
 const TARGET_URL = new URL(process.env.TARGET_URL || 'http://localhost:4000');
 const PORT = process.env.PORT || 8080;
@@ -421,7 +421,7 @@ const server = http.createServer(async (req, res) => {
     req.on('data', c => chunks.push(c));
     req.on('end', async () => {
       try {
-        const { handleAssistantQuery } = require('./assistant-engine');
+        const { handleAssistantQuery } = require('./src/defence/assistant-engine');
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
         const result = await handleAssistantQuery(body.question || '');
         return sendJson(res, 200, result);

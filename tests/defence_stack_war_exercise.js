@@ -1,11 +1,11 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-require('../defence-stack-v6-patch');
-const v5 = require('../defence-stack-v5-patch');
-const { DetectionEngine } = require('../detection-engine');
-const { CounterEngine } = require('../counter-engine');
-const { SudarshanaCore } = require('../sudarshana-core');
+require('../src/defence/defence-stack-v6-patch');
+const v5 = require('../src/defence/defence-stack-v5-patch');
+const { DetectionEngine } = require('../src/defence/detection-engine');
+const { CounterEngine } = require('../src/defence/counter-engine');
+const { SudarshanaCore } = require('../src/defence/sudarshana-core');
 
 function request(ip, payload) {
   const body = { payload };

@@ -1,4 +1,4 @@
-const { DetectionEngine } = require("./detection-engine.js");
+const { DetectionEngine } = require("../../src/defence/detection-engine.js");
 const engine = new DetectionEngine();
 
 const test40Attacks = [
