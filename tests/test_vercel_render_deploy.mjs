@@ -39,7 +39,7 @@ test("Static premium Vercel build preserves the original console and labels unav
   assert.ok(js.includes("proofStatus();")); // still works for the local-only console
   assert.ok(js.includes("setInterval(counters,5000)")); // but only in non-hosted branch
   const hosted=readFileSync(join(root,"public","hosted-mode.js"),"utf8");
-  assert.equal(hosted.includes('setDisabled("campaign"'),false);
+  assert.ok(hosted.includes('setDisabled("campaign"'));
   assert.ok(hosted.includes('setDisabled("analyze-file"'));
   assert.ok(hosted.includes('addHostedDefenceLab()'));
   assert.ok(hosted.includes('addRealHttpDefenceProof()'));
@@ -65,7 +65,12 @@ test("Static premium Vercel build preserves the original console and labels unav
   assert.equal(walkthrough.includes('animateMetric('),false);
   assert.ok(walkthrough.includes('button.disabled=false'));
   assert.ok(walkthrough.includes('campaign.disabled=false'));
-  assert.ok(page.includes('Attack scenarios run fixed synthetic server-side policy checks'));
+  assert.ok(page.includes('data-evidence-mode="real-only"'));
+  assert.equal(page.includes('data-archive-patterns='),false);
+  assert.ok(page.includes('No verified production incident source'));
+  assert.ok(hosted.includes('dataset.evidenceMode!=="real-only"'));
+  assert.ok(js.includes('if(REAL_EVIDENCE_ONLY){text("patterns","—");text("mutations","—");return;}'));
+  assert.ok(readFileSync(join(root,"public","hosted-compact.css"),"utf8").includes('data-evidence-mode="real-only"'));
   const css=readFileSync(join(root,"public","console-integrated.css"),"utf8");
   assert.ok(css.includes('live-defence-pass'));
   assert.ok(css.includes('hosted-lab-steps'));

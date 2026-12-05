@@ -117,3 +117,9 @@ body.hosted-compact .packet-replay-legend{display:flex;gap:14px;flex-wrap:wrap;f
 body.hosted-compact .packet-replay-legend span:nth-child(2){color:#ff985d}
 body.hosted-compact .packet-replay-legend span:nth-child(3){color:#b69bff}
 body.hosted-compact #packet-replay-note{font-size:11px;color:#a7b8cc;margin:6px 0}
+
+/* Public real-evidence view: hide all fixture-derived operational claims.
+   Existing private laboratory source is retained; it is not a production test. */
+body:has(#hosting-boundary[data-evidence-mode="real-only"]) :is(#lab,#live-defence-proof,#hosted-defence-feed,#observed-risk-panel,#http-forecast-panel,#pattern-memory-panel,#manual-replay,#packet-state-replay,#packet-archive){display:none!important}
+body:has(#hosting-boundary[data-evidence-mode="real-only"]) .metrics article:has(:is(#blocked,#threats,#patterns,#mutations,#observed-risk-score,#http-forecast-score)){display:none!important}
+body:has(#hosting-boundary[data-evidence-mode="real-only"]) a:is([href="#lab"],[href="#live-defence-proof"]){display:none!important}

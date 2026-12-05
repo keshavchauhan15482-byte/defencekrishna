@@ -10,6 +10,7 @@ function IS_HOSTED_POLL_INTERVAL(){return document.getElementById('hosting-bound
 // Vercel runs only a cloud telemetry relay; the local Python model endpoints
 // (/bridge/status, /bridge/response) must not be checked as cloud health.
 const IS_HOSTED_RELAY=!!document.getElementById('hosting-boundary');
+const REAL_EVIDENCE_ONLY=$('hosting-boundary')?.dataset.evidenceMode==='real-only';
 let busy=false,points=[],threats=0,blocks=0,rows=0;
 let liveTimer=null;
 let hasLiveTarget=false;
@@ -37,6 +38,7 @@ function plotPremium(id,points,color){
 }
 const RECEIPT_LABELS={DEMO_SYN_FLOOD:'SYN Flood · demo policy',DEMO_PORT_SCAN:'Port Scan · demo policy',DEMO_LATERAL_SMB:'SMB Lateral · demo policy',DEMO_DDOS_BURST:'DDoS Burst · demo policy',DEMO_DNS_TUNNEL:'DNS Tunnel · demo policy',DEMO_C2_BEACON:'C2 Beacon · demo policy',DEMO_EXFIL_SPIKE:'Exfil Spike · demo policy',SQLI_SIGNATURE:'SQL injection signature',XSS_SIGNATURE:'Cross-site scripting signature',TRAVERSAL_SIGNATURE:'Path traversal signature',COMMAND_SIGNATURE:'Command injection signature',HISTORICAL_DANGER_PATTERN:'Known danger pattern',STRUCTURAL_ANOMALY_REVIEW:'Structural anomaly',HISTORICAL_STRUCTURE_REVIEW:'Historical structural anomaly',FIXTURE_SCOPE_DENIED:'Restricted dummy-record access',UNSPECIFIED_RULE:'Guard rule · reason unavailable'};
 function renderPatternMemory(d){
+ if(REAL_EVIDENCE_ONLY){text("patterns","—");text("mutations","—");return;}
  const valid=d?.source==='authenticated_fixture_pattern_memory_v1'&&d.scope==='synthetic_fixture_only'&&d.model_retrained===false&&d.automatic_containment===false&&Number.isSafeInteger(d.patterns_saved)&&Number.isSafeInteger(d.candidate_revisions)&&Array.isArray(d.profiles);
  const archive=$('pattern-memory-panel')?.dataset;
  const legacy=Number(archive?.archivePatterns),generated=Number(archive?.archiveGenerated),reported=Number(archive?.archiveReported);
@@ -309,10 +311,10 @@ async function pollLive(){
    if(d.cursor<liveCursor){liveCursor=0;hostedForecastEvent=null;lastSensorForecast=null;}
    hostedClock=d.server_epoch_seconds;hostedClockAt=performance.now();
    hostedFeed={online:true,state:d.state,gap:d.gap,sensor_status:d.sensor_status,packet_runtime:d.packet_runtime};
-   renderObservedRisk(d.fixture_risk);
+   if(!REAL_EVIDENCE_ONLY)renderObservedRisk(d.fixture_risk);
    renderHttpForecast(d.http_forecast);
    renderPacketReplay(d.packet_replay);
-   renderDefenceReceipts(d.fixture_receipts,d.fixture_risk,d.http_forecast);
+   if(!REAL_EVIDENCE_ONLY)renderDefenceReceipts(d.fixture_receipts,d.fixture_risk,d.http_forecast);
    renderPatternMemory(d.pattern_memory);
    const heartbeat=d.sensor_status||{};
    document.dispatchEvent(new CustomEvent('krishna:sensor-status',{detail:{
