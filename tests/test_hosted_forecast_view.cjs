@@ -158,3 +158,17 @@ test("observed fixture feedback updates distinct risk instruments and review KPI
  assert.ok(js.includes("fixtureRefreshQueued=true")&&js.includes("queueMicrotask(pollLive)"));
  cp.execFileSync(process.execPath,["--check",path.join(root,"public","console-integrated.js")]);
 });
+
+
+test("observed gauge, graph and review counters follow validated snapshots and clear on outage",()=>{
+ const vm=require("node:vm"),js=fs.readFileSync(path.resolve(__dirname,"../garuda_v3/ui/console-integrated.js"),"utf8");
+ const src=js.slice(js.indexOf("let fixtureRiskSamples=[]"),js.indexOf("function socRender(d,latency)"));
+ const values={},arc={},plots=[];
+ const context=vm.createContext({$:()=>({setAttribute:(k,v)=>arc[k]=v}),text:(k,v)=>values[k]=v,plotPremium:(id,pts)=>plots.push(pts.length)});
+ vm.runInContext(src+";globalThis.run=socObserved",context);
+ const snap=(score,at,profiles,events)=>({server_epoch_seconds:at,fixture_risk:{source:"observed_fixture_http_index",is_prediction:false,automatic_containment:false,score,observed_at:at,denials_recent_minute_buckets:events.length},fixture_receipts:{source:"server_recorded_fixture_denials",scope:"synthetic_fixture_only",automatic_containment:false,events},pattern_memory:{source:"authenticated_fixture_pattern_memory_v1",scope:"synthetic_fixture_only",automatic_containment:false,model_retrained:false,patterns_saved:profiles.length,candidate_revisions:0,profiles}});
+ context.run(snap(0,1000,[],[]));assert.equal(values["soc-observed-value"],"0");assert.equal(arc["stroke-dasharray"],"0 100");
+ context.run(snap(23,1005,[{lane:"KRISHNA"}],[{id:1,status:403,decision:"DENY",lane:"KRISHNA"}]));
+ assert.equal(values["soc-observed-value"],"23");assert.equal(arc["stroke-dasharray"],"23 100");assert.equal(plots.at(-1),2);assert.equal(values["soc-recent-blocks"],"1");assert.equal(values["soc-test-patterns"],"1");assert.equal(values["soc-anomaly-patterns"],"1");
+ context.run(null);assert.equal(values["soc-observed-value"],"—");assert.equal(values["soc-test-patterns"],"—");assert.equal(plots.at(-1),0);
+});
