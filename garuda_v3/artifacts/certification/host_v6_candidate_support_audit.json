@@ -1,0 +1,133 @@
+{
+  "abstained_examples": 33,
+  "accepted_examples": 44,
+  "accepted_last_horizon": {
+    "brier": 0.8799080391689172,
+    "confusion_matrix": [
+      [
+        0,
+        39
+      ],
+      [
+        0,
+        5
+      ]
+    ],
+    "f1": 0.20408163265306123,
+    "fpr": 1,
+    "positives": 5,
+    "pr_auc": 0.17054409005628518,
+    "precision": 0.11363636363636363,
+    "recall": 1,
+    "samples": 44
+  },
+  "automatic_containment": false,
+  "candidate_gate": {
+    "calibration": "99th percentile of validation support scores; no test fitting",
+    "center": [
+      0.12968574464321136,
+      0.35232895612716675,
+      0.11363585293292999,
+      0.38438430428504944,
+      0.2976449728012085,
+      0.3071868419647217,
+      0.26785001158714294,
+      0,
+      0.1437542736530304,
+      0.3098868131637573,
+      0.34256550669670105,
+      1,
+      0.40922874212265015,
+      0.29266995191574097,
+      0.31251293420791626,
+      0.30232134461402893,
+      0,
+      0,
+      1,
+      0.7367086410522461,
+      0.3098868131637573,
+      0.08984375
+    ],
+    "method": "max robust standardized history-summary deviation",
+    "scale": [
+      0.019999999552965164,
+      0.019999999552965164,
+      0.019999999552965164,
+      0.033438265323638916,
+      0.06585519760847092,
+      0.08112923800945282,
+      0.06121675297617912,
+      0.019999999552965164,
+      0.036152347922325134,
+      0.08327983319759369,
+      0.04313219338655472,
+      0.019999999552965164,
+      0.03277292847633362,
+      0.06824660301208496,
+      0.025932176038622856,
+      0.09595100581645966,
+      0.019999999552965164,
+      0.019999999552965164,
+      0.019999999552965164,
+      0.05359184741973877,
+      0.08327983319759369,
+      0.019999999552965164
+    ],
+    "target": "input support, not attack probability",
+    "threshold": 10.677517444137873
+  },
+  "checkpoint_sha256": "aa85de0a21a2dd99bf59bb6add433bb126612b456ccbefd106f753c34a9be737",
+  "clean_history_accepted": 39,
+  "clean_history_future_positive_examples": 0,
+  "evaluation_scope": "reused development holdout; not fresh blind evaluation",
+  "fit_sources": {
+    "excluded": [
+      "test",
+      "replay"
+    ],
+    "statistics": "train_only",
+    "threshold": "validation_only"
+  },
+  "heldout_development_coverage": 0.5714285714285714,
+  "promotion_status": "NOT_PROMOTED",
+  "protocol": "host_v6_support_candidate_v1",
+  "split_counts": {
+    "test": 77,
+    "train": 226,
+    "validation": 232
+  },
+  "split_identity_sha256": {
+    "test": "dadb8c1cdb7a1679d8b498c38291cc0c355aceb257eac80399c5221e4a8d2a00",
+    "train": "748f50bddab3067b0fe4ae691d2ee179788b8aec99c73f672e96e4c48f5cb9b5",
+    "validation": "c650c5fa0bdb7da6d9719b988852fc4298f24ff5699db978f0567453596d79bc"
+  },
+  "ungated_last_horizon": {
+    "brier": 0.5157107166680012,
+    "confusion_matrix": [
+      [
+        0,
+        40
+      ],
+      [
+        0,
+        37
+      ]
+    ],
+    "f1": 0.6491228070175439,
+    "fpr": 1,
+    "positives": 37,
+    "pr_auc": 0.5121846136876559,
+    "precision": 0.4805194805194805,
+    "recall": 1,
+    "samples": 77
+  },
+  "validation_coverage": 0.9913793103448276,
+  "qualification": {
+    "status": "FAIL",
+    "reason": "Accepted negative examples all classified positive; no clean-history future positive examples; reused development holdout only.",
+    "target_fpr_max": 0.01,
+    "observed_accepted_fpr": 1
+  },
+  "source_ci_run": 47609611237,
+  "source_audit_commit": "a0c0fe4c430a7979de5f4d25f4d7771ae11b0a76"
+}

@@ -237,3 +237,16 @@ class HistoricalStateReplayTests(unittest.TestCase):
         self.assertNotIn("score",result)
         self.assertNotIn("node_names",result)
         self.assertEqual(service.historical_state(),result)
+
+
+class HostV6CandidateSupportAuditTests(unittest.TestCase):
+    def test_real_training_validation_candidate_and_frozen_development_audit(self):
+        from pathlib import Path
+        from garuda_v3.host_v6_gate_audit import audit
+        report=audit(Path(__file__).resolve().parents[1])
+        self.assertEqual(report["split_counts"],{"train":226,"validation":232,"test":77})
+        self.assertGreaterEqual(report["validation_coverage"],.99)
+        self.assertEqual(report["accepted_examples"]+report["abstained_examples"],77)
+        self.assertEqual(report["promotion_status"],"NOT_PROMOTED")
+        self.assertFalse(report["automatic_containment"])
+        print("HOST_V6_SUPPORT_CANDIDATE "+json.dumps(report,sort_keys=True,allow_nan=False),flush=True)
