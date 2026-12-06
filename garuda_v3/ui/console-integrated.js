@@ -318,7 +318,34 @@ function socBars(id,items,palette){
  if(items.length<=5||i===0||i===items.length-1||i%4===0)g.append(socSvg("text",{x:x+w/2,y:168,fill:"#a4b7d2","font-size":items.length<=5?11:9,"text-anchor":"middle"},p.short));
  root.append(g);});
 }
+
+let fixtureRiskSamples=[],fixtureRefreshQueued=false;
+function socObserved(d){
+ if(!$("soc-risk-line"))return;
+ const r=d?.fixture_risk,at=d?.server_epoch_seconds;
+ const ok=Number.isFinite(at)&&r?.source==="observed_fixture_http_index"&&r.is_prediction===false&&r.automatic_containment===false&&Number.isSafeInteger(r.score)&&r.score>=0&&r.score<=100&&Number.isFinite(r.observed_at)&&Math.abs(at-r.observed_at)<60&&Number.isSafeInteger(r.denials_recent_minute_buckets)&&r.denials_recent_minute_buckets>=0;
+ if(ok){
+  if(fixtureRiskSamples.at(-1)?.at!==r.observed_at)fixtureRiskSamples.push({at:r.observed_at,score:r.score});
+  fixtureRiskSamples=fixtureRiskSamples.filter(x=>x.at>=r.observed_at-180&&x.at<=r.observed_at).slice(-48);
+ }else fixtureRiskSamples=[];
+ plotPremium("soc-risk",fixtureRiskSamples.map(x=>({x:424-(r.observed_at-x.at)*390/180,y:98-x.score*.88,label:new Date(x.at*1000).toLocaleTimeString()+" · "+x.score+"/100 observed fixture index"})),"#f7b67e");
+ const arc=$("soc-observed-arc");if(arc)arc.setAttribute("stroke-dasharray",(ok?r.score:0)+" 100");
+ text("soc-observed-value",ok?String(r.score):"—");
+ text("soc-observed-gauge-state",ok?"Observed":"Unavailable");
+ text("soc-risk-state",ok?r.score+"/100 · observed":"Unavailable");
+ text("soc-risk-note",ok?r.denials_recent_minute_buckets+" recent fixture denials in backend time buckets · sampled at "+new Date(r.observed_at*1000).toLocaleTimeString()+" · not a prediction or production incident count.":"No verified fresh risk snapshot. No synthetic graph points.");
+ const f=d?.fixture_receipts,m=d?.pattern_memory;
+ const receipts=Number.isFinite(at)&&f?.source==="server_recorded_fixture_denials"&&f.scope==="synthetic_fixture_only"&&f.automatic_containment===false&&Array.isArray(f.events)&&f.events.length<=12;
+ const events=receipts?f.events.filter(e=>e?.status===403&&e.decision==="DENY"&&["ARJUNA","KRISHNA","SUDARSHAN"].includes(e.lane)&&Number.isSafeInteger(e.id)):[];
+ text("soc-recent-blocks",receipts?String(new Set(events.map(e=>e.id)).size):"—");
+ const memory=Number.isFinite(at)&&m?.source==="authenticated_fixture_pattern_memory_v1"&&m.scope==="synthetic_fixture_only"&&m.model_retrained===false&&m.automatic_containment===false&&Number.isSafeInteger(m.patterns_saved)&&Number.isSafeInteger(m.candidate_revisions)&&Array.isArray(m.profiles)&&m.patterns_saved===m.profiles.length;
+ text("soc-test-patterns",memory?String(m.patterns_saved):"—");
+ text("soc-anomaly-patterns",memory?String(m.profiles.filter(p=>p.lane==="KRISHNA").length):"—");
+ text("soc-test-revisions",memory?String(m.candidate_revisions):"—");
+}
+
 function socRender(d,latency){
+ socObserved(d);
  if(!$("soc-health"))return;
  const ok=Number.isFinite(d?.server_epoch_seconds),a=d?.site_activity,f=d?.fixture_receipts,p=d?.packet_runtime,m=d?.pattern_memory;
  text("soc-feed-health",ok?"Snapshot received":"Feed unavailable");
@@ -541,7 +568,7 @@ async function pollLive(){
   }
   text('live-sensor-message','Live endpoint unavailable: '+e.message);
   if(IS_HOSTED_RELAY){hostedFeed=null;refreshHostedForecast();if(REAL_EVIDENCE_ONLY){renderActualTraffic(null);renderActualPageForecast(null);}else{renderObservedRisk(null);renderHttpForecast(null);}renderPacketReplay(null);renderDefenceReceipts(null,null,null);renderPatternMemory(null);socRender(null);}
- }finally{livePollBusy=false}
+ }finally{livePollBusy=false;if(fixtureRefreshQueued){fixtureRefreshQueued=false;queueMicrotask(pollLive);}}
 }
 
 function addSensorPanel(){
@@ -633,6 +660,7 @@ if(IS_HOSTED_RELAY){
  setInterval(counters,5000);
  setInterval(proofStatus,10000);
 }
+if(IS_HOSTED_RELAY&&$('soc-risk-line'))document.addEventListener('krishna:fixture-recorded',()=>{if(livePollBusy)fixtureRefreshQueued=true;else void pollLive();});
 pollLive();
 setInterval(pollLive,SENSOR_POLL_MS);
 if(IS_HOSTED_RELAY)setInterval(refreshHostedForecast,1000);
