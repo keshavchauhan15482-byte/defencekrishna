@@ -85,6 +85,22 @@ const observedGauge=`<section id="soc-observed-gauge"><div class="panel-head"><d
 html=html.replace('<article class="panel soc-gauge" id="soc-forecast">','<article class="panel soc-gauge" id="soc-forecast">'+observedGauge);
 html=html.replace('<section class="metrics">','<section class="metrics"><article class="soc-fixture-kpi"><label>TEST DENIALS · RECENT LIST</label><strong id="soc-recent-blocks">—</strong><small>Verified server receipts · bounded 30-minute list</small></article><article class="soc-fixture-kpi"><label>TEST PATTERNS SAVED</label><strong id="soc-test-patterns">—</strong><small>Persisted review categories · not learned weights</small></article><article class="soc-fixture-kpi"><label>KRISHNA ANOMALY REVIEWS</label><strong id="soc-anomaly-patterns">—</strong><small>Distinct recorded anomaly categories</small></article><article class="soc-fixture-kpi"><label>TEST REVIEW REVISIONS</label><strong id="soc-test-revisions">—</strong><small>Candidate review revisions · not validated mutations</small></article>');
 html=html.replace('<div id="defence-receipts" aria-live="polite">','<div id="soc-last-test" role="status">No test submitted in this tab.</div><div id="defence-receipts" aria-live="polite">');
+/* Keep genuine live metrics prominent; unavailable production evidence remains accessible. */
+html=html.replace('<section class="metrics">','<section class="metrics"><article class="soc-fixture-kpi"><label>OBSERVED RISK INDEX</label><strong id="soc-risk-kpi">—</strong><small>Backend test-route activity · out of 100</small></article>');
+const metricStart=html.indexOf('<section class="metrics">'),metricEnd=html.indexOf('</section>',metricStart);
+const originalMetrics=html.slice(metricStart,metricEnd);
+const legacyCards=originalMetrics.match(/<article><label>[^<]+<\/label><strong id="(?:score|threats|blocked|patterns|mutations)">[\s\S]*?<\/article>/g)||[];
+if(legacyCards.length!==5)throw Error("Expected five original evidence metrics");
+let compactMetrics=originalMetrics;for(const card of legacyCards)compactMetrics=compactMetrics.replace(card,"");
+compactMetrics+='<details id="soc-production-metrics"><summary>Production evidence &amp; packet model metrics <span>Separate from fixture tests</span></summary><div class="soc-production-grid">'+legacyCards.join("")+'</div></details>';
+html=html.slice(0,metricStart)+compactMetrics+html.slice(metricEnd);
+html=html.replace(observedPanel,observedPanel+'<details id="soc-packet-details"><summary>Garuda packet forecast <span id="soc-packet-summary">Awaiting supported capture</span></summary><div class="soc-packet-content">');
+html=html.replace('</article><aside class="panel" id="hosted-defence-feed">','</div></details></article><aside class="panel" id="hosted-defence-feed">');
+html=html.replace(observedGauge,observedGauge+'<div id="soc-packet-gauge-content">');
+html=html.replace('<p id="soc-gauge-note">No supported fresh forecast. Historical replay is separate.</p></article>','<p id="soc-gauge-note">No supported fresh forecast. Historical replay is separate.</p></div><div id="soc-packet-gauge-wait"><b>Garuda forecast unavailable</b><p>Requires a fresh authorized capture and fitted input-support gate.</p><a href="#soc-packet-details">Inspect model readiness ↓</a></div></article>');
+html=html.replace('<text x="34" y="135">−3 min</text>','<text id="soc-risk-start" x="34" y="135">Waiting</text>');
+html=html.replace('<a href="#prediction">Prediction</a>','<a href="#prediction">Overview</a><a href="#soc-fixture-lab">Test lab</a>');
+
 
 html=html.replace('<h3>Packet AI threat trajectory</h3>','<h3>Live risk forecast · Garuda</h3>');
 html=html.replace('<span>← Live forecast stream</span>','<span>Supported forecast horizons · no synthetic data</span>');
