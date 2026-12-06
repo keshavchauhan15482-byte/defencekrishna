@@ -240,6 +240,7 @@ function render(f,source='lab'){
   hasLiveTarget=true;
   lastLiveValue=risk;
   setLiveScore(risk);
+   socGauge(true,risk);
   if(IS_HOSTED_RELAY)drawPoints(values);
   else pushLivePoint(risk);
  }
@@ -300,6 +301,56 @@ function renderPacketReplay(d){
  }
  text('packet-replay-note',valid?'Historical capture '+new Date(d.capture_cutoff*1000).toLocaleString()+' · 480s observed history · actual cloud GNN + LSTM state inference. Risk model failed development validation; no live attack probability or enforcement.':'Fixed historical state replay unavailable. Live packet prediction remains withheld.');
 }
+
+/* Additional hosted SOC panels. Data is projected from the same real feed.
+ * No simulated values, no extra polling, no changes to enforcement. */
+let socSamples=[];
+function socSvg(tag,attrs={},label){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(label!==undefined)e.textContent=label;return e;}
+function socBars(id,items,palette){
+ const root=$(id);if(!root)return;root.replaceChildren();if(!items.length)return;
+ const max=Math.max(1,...items.map(p=>p.value)),step=372/items.length,w=Math.min(38,step*.58),base=143;
+ for(let i=0;i<=4;i++){const y=base-i*27;root.append(socSvg("path",{d:"M46 "+y+"H418",stroke:"#7898c0",opacity:".18"}),socSvg("text",{x:39,y:y+4,fill:"#98accb","font-size":10,"text-anchor":"end"},String(Number((max*i/4).toFixed(2)))));}
+ root.append(socSvg("path",{d:"M46 143L36 153H408L418 143",fill:"#263e6329",stroke:"#5174a33d"}));
+ items.forEach((p,i)=>{const x=46+step*i+(step-w)/2,h=p.value/max*108,y=base-h,c=palette[i%palette.length],g=socSvg("g");
+ const title=socSvg("title",{},p.label+" · "+p.value);g.append(title);
+ if(p.value>0){g.append(socSvg("rect",{x,y,width:w,height:h,fill:c,opacity:".8",rx:1}),socSvg("path",{d:"M"+x+" "+y+"l6 -5h"+w+"l-6 5Z",fill:"#c0e8ff",opacity:".85"}),socSvg("path",{d:"M"+(x+w)+" "+y+"l6 -5v"+h+"l-6 5Z",fill:c,opacity:".38"}));}
+ else g.append(socSvg("path",{d:"M"+x+" "+base+"h"+w,stroke:c,"stroke-width":2}));
+ if(items.length<=5||i===0||i===items.length-1||i%4===0)g.append(socSvg("text",{x:x+w/2,y:168,fill:"#a4b7d2","font-size":items.length<=5?11:9,"text-anchor":"middle"},p.short));
+ root.append(g);});
+}
+function socRender(d,latency){
+ if(!$("soc-health"))return;
+ const ok=Number.isFinite(d?.server_epoch_seconds),a=d?.site_activity,f=d?.fixture_receipts,p=d?.packet_runtime,m=d?.pattern_memory;
+ text("soc-feed-health",ok?"Snapshot received":"Feed unavailable");
+ text("soc-last-sync",ok?new Date(d.server_epoch_seconds*1000).toLocaleTimeString():"—");
+ text("soc-latency",ok&&Number.isFinite(latency)?Math.round(latency)+" ms":"—");
+ text("soc-sensor",ok&&["absent","capturing","processing","stale"].includes(d.sensor_status?.state)?d.sensor_status.state:"Unknown");
+ text("soc-engine-garuda",p?.status==="ready"?"Checkpoint reported ready":p?.status==="busy"?"Inference busy":"Readiness unverified");
+ const traffic=ok&&a?.source==="first_party_page_requests"&&a.is_model_input===false&&Number.isSafeInteger(a.requests_5m)&&a.requests_5m>=0;
+ if(traffic){
+  const at=d.server_epoch_seconds;
+  if(socSamples.at(-1)?.at!==at)socSamples.push({at,value:a.requests_5m});
+  socSamples=socSamples.filter(x=>x.at<=at&&x.at>=at-180).slice(-12);
+ }else socSamples=[];
+ socBars("soc-traffic-bars",socSamples.map(x=>({value:x.value,label:new Date(x.at*1000).toLocaleTimeString(),short:new Date(x.at*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})})),["#4ddcff","#83aaff","#ad93ff"]);
+ text("soc-traffic-state",traffic?"Observed samples":"Unavailable");
+ text("soc-traffic-note",traffic?socSamples.length+" sampled rolling five-minute windows · last 3 minutes of this session · windows overlap. Not attacks.":"No verified request samples; chart withheld.");
+ const receipts=ok&&f?.source==="server_recorded_fixture_denials"&&f.scope==="synthetic_fixture_only"&&Array.isArray(f.events)&&f.events.length<=12;
+ const lanes=["ARJUNA","KRISHNA","SUDARSHAN"];
+ const valid=receipts?f.events.filter(e=>e?.decision==="DENY"&&e.status===403&&lanes.includes(e.lane)):[];
+ socBars("soc-lane-bars",receipts?lanes.map(l=>({value:valid.filter(e=>e.lane===l).length,label:l+" test-route denials",short:l})):[],["#4ddcff","#ad93ff","#f2bd88"]);
+ text("soc-lane-state",receipts?"Recorded receipts":"Unavailable");
+ text("soc-lane-note",receipts?valid.length+" denials in the bounded recent receipt list · not lifetime totals or production incidents.":"Receipt source unavailable.");
+ text("soc-engine-arjuna",receipts?"Test receipt feed available":"Receipt source unavailable");
+ text("soc-engine-krishna",m?.source==="authenticated_fixture_pattern_memory_v1"?"Test review memory available":"Review source unverified");
+}
+function socGauge(active,risk){
+ const arc=$("soc-gauge-arc");if(!arc)return;
+ const valid=active&&Number.isFinite(risk)&&risk>=0&&risk<=100;
+ arc.setAttribute("stroke-dasharray",(valid?risk:0)+" 100");
+ text("soc-gauge-value",valid?risk.toFixed(1):"—");text("soc-gauge-state",valid?"Advisory":"Awaiting capture");
+ text("soc-gauge-note",valid?"Peak remaining supported advisory horizon · not confirmed compromise or execution.":"No supported fresh forecast. Historical replay is separate.");
+}
 function refreshHostedForecast(){
  if(!IS_HOSTED_RELAY||!globalThis.KrishnaForecastView)return;
  const now=hostedClock===null?NaN:hostedClock+(performance.now()-hostedClockAt)/1000;
@@ -333,7 +384,7 @@ function refreshHostedForecast(){
    setLiveScore(risk);
    text('live-state','SUPPORTED · ADVISORY ONLY');
  }else{
-   text('score','—');text('chart-score','—');
+   text('score','—');text('chart-score','—');socGauge(false);
    text('live-state',status+' · NOT LIVE');
  }
  if(event&&Array.isArray(event.trajectory)){
@@ -350,6 +401,7 @@ async function pollLive(){
  if(livePollBusy||document.hidden)return;
  livePollBusy=true;
  try{
+  const socStarted=performance.now();
   const d=await api('/bridge/live/events?after='+liveCursor);
   if(IS_HOSTED_RELAY){
    if(!Number.isSafeInteger(d.cursor)||d.cursor<0||!Number.isFinite(d.server_epoch_seconds))throw Error('Invalid cloud forecast clock or cursor');
@@ -361,6 +413,7 @@ async function pollLive(){
    renderPacketReplay(d.packet_replay);
    renderDefenceReceipts(d.fixture_receipts,d.fixture_risk,d.http_forecast);
    renderPatternMemory(d.pattern_memory);
+   socRender(d,performance.now()-socStarted);
    const heartbeat=d.sensor_status||{};
    document.dispatchEvent(new CustomEvent('krishna:sensor-status',{detail:{
      backend:'online',
@@ -487,7 +540,7 @@ async function pollLive(){
     if(hint)hint.textContent='Cloud feed offline · last score historical';
   }
   text('live-sensor-message','Live endpoint unavailable: '+e.message);
-  if(IS_HOSTED_RELAY){hostedFeed=null;refreshHostedForecast();if(REAL_EVIDENCE_ONLY){renderActualTraffic(null);renderActualPageForecast(null);}else{renderObservedRisk(null);renderHttpForecast(null);}renderPacketReplay(null);renderDefenceReceipts(null,null,null);renderPatternMemory(null);}
+  if(IS_HOSTED_RELAY){hostedFeed=null;refreshHostedForecast();if(REAL_EVIDENCE_ONLY){renderActualTraffic(null);renderActualPageForecast(null);}else{renderObservedRisk(null);renderHttpForecast(null);}renderPacketReplay(null);renderDefenceReceipts(null,null,null);renderPatternMemory(null);socRender(null);}
  }finally{livePollBusy=false}
 }
 

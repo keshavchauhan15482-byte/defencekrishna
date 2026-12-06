@@ -113,3 +113,17 @@ test("Vishnu generates replies only through configured model and never invents f
  assert.equal(validate({messages:[{role:"user",content:"a".repeat(2001)}]}),null);
  r=res();await makeHandler(env,async()=>({ok:false,status:429}))(request,r);assert.equal(r.code,429);assert.equal(r.data.error,"MODEL_QUOTA");
 });
+
+
+test("SOC dashboard preserves actual telemetry panels and renders additional bounded views",()=>{
+ const root=path.resolve(__dirname,"..");cp.execFileSync(process.execPath,["deployment/vercel/build_site.mjs"],{cwd:root});
+ const read=n=>fs.readFileSync(path.join(root,"public",n),"utf8");
+ const html=read("console.html"),js=read("console-integrated.js"),css=read("business-console.css");
+ for(const id of ["score","blocked","patterns","mutations","observed-risk-line","http-forecast-line","packet-replay-flow","defence-receipts","soc-gauge-arc","soc-traffic-bars","soc-lane-bars","soc-topology","soc-health","soc-last-sync"]){
+   assert.equal(html.split('id="'+id+'"').length-1,1,id);
+ }
+ assert.ok(html.includes("ARCHITECTURE / NOT LIVE ASSET INVENTORY"));
+ assert.ok(js.includes("socRender(d,performance.now()-socStarted)")&&js.includes("socRender(null)")&&js.includes("socGauge(false)")&&js.includes("socGauge(true,risk)"));
+ assert.ok(css.includes("grid-template-columns:repeat(12,minmax(0,1fr))"));
+ cp.execFileSync(process.execPath,["--check",path.join(root,"public","console-integrated.js")]);
+});
