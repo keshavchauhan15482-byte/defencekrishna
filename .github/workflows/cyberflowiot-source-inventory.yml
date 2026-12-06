@@ -1,0 +1,28 @@
+name: CyberFlowIoT publisher inventory
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/audit_cyberflowiot_source.py
+      - scripts/test_audit_cyberflowiot_source.py
+      - .github/workflows/cyberflowiot-source-inventory.yml
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test bounded inventory
+        run: python scripts/test_audit_cyberflowiot_source.py
+      - name: Inspect official archive without full download
+        run: python scripts/audit_cyberflowiot_source.py --output "$RUNNER_TEMP/cyberflowiot-inventory.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cyberflowiot-inventory
+          path: ${{ runner.temp }}/cyberflowiot-inventory.json
+          if-no-files-found: error
