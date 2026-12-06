@@ -22,7 +22,8 @@ test("Static premium Vercel build preserves the original console and labels unav
   execFileSync(process.execPath,["deployment/vercel/build_site.mjs"],{cwd:root});
   const page=readFileSync(join(root,"public","console.html"),"utf8");
   const source=readFileSync(join(root,"console.html"),"utf8");
-  assert.ok(page.includes("See the threat."));
+  assert.ok(page.includes("<h1>Command <span>Centre</span></h1>"));
+  assert.ok(page.includes('id="soc-forecast"')&&page.includes('id="soc-traffic"'));
   assert.ok(source.includes("See the threat."));
   assert.ok(page.includes("id=\"hosting-boundary\""));
   assert.ok(page.includes('/console-integrated.js'));
