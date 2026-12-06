@@ -486,6 +486,12 @@ function bindSocFixtureLab(){
    const allowed=attributable&&response.status===200&&decision==="allow"&&body?.decision==="ALLOW"&&body?.record?.id==="demo-public";
    set("soc-test-http",String(response.status));set("soc-test-lane",attributable?header:"EDGE / UNKNOWN");
    set("soc-test-decision",denied?"DENIED":allowed?"ALLOWED":"NOT VERIFIED");
+   const recorded=denied&&response.headers.get("X-Krishna-Fixture-Telemetry")==="recorded";
+   if(denied||allowed){
+    set("soc-last-test",(denied?"TEST DENIED · HTTP 403":"TEST ALLOWED · HTTP 200")+" · "+header+" · "+new Date().toLocaleTimeString()+(denied?(recorded?" · receipt recorded; refreshing server snapshot":" · receipt not confirmed"):" · benign dummy access")+" · no automatic containment");
+    if(recorded)document.dispatchEvent(new CustomEvent("krishna:fixture-recorded"));
+   }else set("soc-last-test","Latest fixture response not attributable to a verified allow/deny.");
+
    set("soc-test-status",denied?"Actual fixture denial verified. "+(response.headers.get("X-Krishna-Fixture-Telemetry")==="recorded"?"Receipt recorded; feed updates on its normal refresh.":"Receipt persistence not confirmed.")+" No automatic containment.":allowed?"Public dummy record allowed. No real records accessed.":"Response received, but a fixture allow/deny was not verified. No block claim.");
   }catch{set("soc-test-http","Unavailable");set("soc-test-lane","—");set("soc-test-decision","NOT VERIFIED");set("soc-test-status","Request failed or timed out. No block claim.");}
   finally{busy=false;send.disabled=false;}
