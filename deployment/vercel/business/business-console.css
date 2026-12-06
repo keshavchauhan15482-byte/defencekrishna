@@ -93,3 +93,17 @@ body.hosted-compact.v130 #soc-gauge-arc[stroke-dasharray="0 100"]{visibility:hid
 }
 @media(max-width:900px){body.hosted-compact.v130 #prediction>#soc-fixture-lab{grid-column:1/-1;grid-row:auto}}
 @media(max-width:620px){.soc-test-results{grid-template-columns:1fr}}
+
+
+/* Separate observed test activity from packet model advisory risk. */
+body.hosted-compact.v130 .soc-fixture-kpi{border-color:#e0ac7d38!important;background:radial-gradient(ellipse at 0 0,#ad754a27,transparent 75%),linear-gradient(145deg,#24283e,#121b2e)!important}
+body.hosted-compact.v130 .soc-fixture-kpi strong{color:#f6d1a9!important}
+body.hosted-compact.v130 #soc-observed-risk,body.hosted-compact.v130 #soc-observed-gauge{border:1px solid #d8af8b2d;background:linear-gradient(145deg,#262b43,#101b30);border-radius:12px;padding:14px;margin-bottom:16px}
+body.hosted-compact.v130 #soc-observed-risk svg{display:block;width:100%;height:auto;max-height:245px}
+body.hosted-compact.v130 #soc-observed-risk #soc-risk-line{filter:drop-shadow(0 0 5px #f7b67e88)}
+body.hosted-compact.v130 #soc-observed-risk p,body.hosted-compact.v130 #soc-observed-gauge p{font-size:11px;color:#b7c4d8;margin:7px 0 0}
+body.hosted-compact.v130 #soc-observed-gauge svg{display:block;width:100%;max-height:185px;margin:auto}
+body.hosted-compact.v130 #soc-observed-arc{transition:stroke-dasharray .6s ease;filter:drop-shadow(0 0 7px #f3b77c80)}
+body.hosted-compact.v130 #soc-observed-arc[stroke-dasharray="0 100"]{visibility:hidden}
+body.hosted-compact.v130 #soc-last-test{font-size:11px;line-height:1.6;padding:12px;margin:10px 0;color:#e8d5b9;background:#d5a36b0b;border:1px solid #e3b47738;border-radius:9px;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){body.hosted-compact.v130 #soc-observed-arc{transition:none}}
