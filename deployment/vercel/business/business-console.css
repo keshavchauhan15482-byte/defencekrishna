@@ -107,3 +107,22 @@ body.hosted-compact.v130 #soc-observed-arc{transition:stroke-dasharray .6s ease;
 body.hosted-compact.v130 #soc-observed-arc[stroke-dasharray="0 100"]{visibility:hidden}
 body.hosted-compact.v130 #soc-last-test{font-size:11px;line-height:1.6;padding:12px;margin:10px 0;color:#e8d5b9;background:#d5a36b0b;border:1px solid #e3b47738;border-radius:9px;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){body.hosted-compact.v130 #soc-observed-arc{transition:none}}
+
+
+/* Compact evidence grouping; observed instruments remain the primary view. */
+body.hosted-compact.v130 #soc-production-metrics{grid-column:1/-1;border:1px solid #8ab1ff25;border-radius:12px;background:#101a2b;padding:12px 15px}
+body.hosted-compact.v130 #soc-production-metrics summary,body.hosted-compact.v130 #soc-packet-details summary{cursor:pointer;color:#c9d9f1;font-size:12px;font-weight:650}
+body.hosted-compact.v130 #soc-production-metrics summary span,body.hosted-compact.v130 #soc-packet-details summary span{float:right;color:#9cacc4;font-size:11px;font-weight:400}
+body.hosted-compact.v130 .soc-production-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding-top:13px}
+body.hosted-compact.v130 #soc-packet-details{padding:12px;border:1px solid #8ab1ff25;border-radius:10px;background:#101a2b}
+body.hosted-compact.v130 .soc-packet-content{padding-top:16px}
+body.hosted-compact.v130 #prediction:not([data-forecast-state="ACTIVE_ADVISORY"]) #soc-packet-gauge-content{display:none}
+body.hosted-compact.v130 #prediction[data-forecast-state="ACTIVE_ADVISORY"] #soc-packet-gauge-wait{display:none}
+body.hosted-compact.v130 #soc-packet-gauge-wait{padding:12px;border:1px solid #8ab1ff25;border-radius:10px;background:#101a2b}
+body.hosted-compact.v130 #soc-packet-gauge-wait p{color:#a8b8d0;font-size:11px}
+body.hosted-compact.v130 #soc-packet-gauge-wait a{color:#a6d9ff;font-size:11px}
+body.hosted-compact.v130 #soc-observed-risk svg{max-height:320px}
+body.hosted-compact.v130 #soc-observed-risk,body.hosted-compact.v130 #soc-observed-gauge{margin-bottom:12px}
+body.hosted-compact.v130 header nav a[href="#soc-fixture-lab"]{display:inline-flex!important;color:#c2d5ff}
+@media(max-width:900px){body.hosted-compact.v130 .soc-production-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){body.hosted-compact.v130 #soc-production-metrics summary span,body.hosted-compact.v130 #soc-packet-details summary span{float:none;display:block;padding:4px 0 0 15px}}

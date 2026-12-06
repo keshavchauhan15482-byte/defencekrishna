@@ -328,7 +328,10 @@ function socObserved(d){
   if(fixtureRiskSamples.at(-1)?.at!==r.observed_at)fixtureRiskSamples.push({at:r.observed_at,score:r.score});
   fixtureRiskSamples=fixtureRiskSamples.filter(x=>x.at>=r.observed_at-180&&x.at<=r.observed_at).slice(-48);
  }else fixtureRiskSamples=[];
- plotPremium("soc-risk",fixtureRiskSamples.map(x=>({x:424-(r.observed_at-x.at)*390/180,y:98-x.score*.88,label:new Date(x.at*1000).toLocaleTimeString()+" · "+x.score+"/100 observed fixture index"})),"#f7b67e");
+ const span=ok&&fixtureRiskSamples.length>1?Math.max(1,r.observed_at-fixtureRiskSamples[0].at):0;
+ plotPremium("soc-risk",fixtureRiskSamples.map(x=>({x:span?424-(r.observed_at-x.at)*390/span:424,y:98-x.score*.88,label:new Date(x.at*1000).toLocaleTimeString()+" · "+x.score+"/100 observed fixture index"})),"#f7b67e");
+ text("soc-risk-start",span?"−"+Math.round(span)+"s":ok?"First sample":"Waiting");
+ text("soc-risk-kpi",ok?String(r.score):"—");
  const arc=$("soc-observed-arc");if(arc)arc.setAttribute("stroke-dasharray",(ok?r.score:0)+" 100");
  text("soc-observed-value",ok?String(r.score):"—");
  text("soc-observed-gauge-state",ok?"Observed":"Unavailable");
@@ -397,6 +400,11 @@ function refreshHostedForecast(){
  const archived=event&&Number.isFinite(event.cutoff_epoch_seconds)&&Array.isArray(event.trajectory)&&now>=event.cutoff_epoch_seconds+event.trajectory.at(-1)?.horizon_seconds;
  const status=view.active?'ACTIVE ADVISORY':!feed?.online?'OFFLINE':!sensorLive?'AWAITING FRESH PACKETS':archived?'EXPIRED':view.state;
  if(root)root.dataset.forecastState=view.state;
+ const packetDetails=$('soc-packet-details');
+ if(packetDetails&&view.active&&packetDetails.dataset.wasActive!=='yes')packetDetails.open=true;
+ if(packetDetails)packetDetails.dataset.wasActive=view.active?'yes':'no';
+ text('soc-packet-summary',view.active?'Supported advisory · active':status+' · unavailable');
+
  if(metric)metric.classList.toggle('forecast-stale',!view.active);
  text('forecast-status',view.active?'ACTIVE ADVISORY':status+' · NO LIVE PREDICTION');
  text('forecast-unavailable',view.active?'':(blockers.length?blockers.join(' · '):view.reason)+'. Packet prediction withheld; HTTP forecast remains independent.');
@@ -409,6 +417,7 @@ function refreshHostedForecast(){
  if(view.active){
    const risk=Math.max(...view.remaining.map(p=>p.malicious_flow_probability))*100;
    setLiveScore(risk);
+   socGauge(true,risk);
    text('live-state','SUPPORTED · ADVISORY ONLY');
  }else{
    text('score','—');text('chart-score','—');socGauge(false);
