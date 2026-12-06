@@ -185,6 +185,9 @@ def main():
         path=args.output/f"risk_seed{seed}.npz"
         model.save(path,{"base_model_sha256":EXPECTED["model"],"risk_head_trained":True,"stage_head_trained":False,"risk_output_permitted":False,"shadow_only":True,"clean_history_only":True})
         frozen.append((seed,model,path,thresholds))
+    # Persist the selection record before opening final capture bytes.
+    freeze={"manifest_sha256":_sha256(args.manifest),"base_model_sha256":EXPECTED["model"],"seeds":[{"seed":seed,"sha256":_sha256(path),"thresholds_validation_only":thresholds} for seed,_,path,thresholds in frozen]}
+    (args.output/"selection_freeze.json").write_text(json.dumps(freeze,indent=2,allow_nan=False)+"\n")
     # All seeds, weights and thresholds frozen before final test load.
     test,families,campaigns,inventory=load_role(manifest["test"],args.manifest.parent,runtime)
     reports=[]
@@ -193,7 +196,7 @@ def main():
         p=predict(model,test); rows={}
         for name,y,q,t in zip(names,targets(test["risk_y"]),scores(p),thresholds):
             rows[name]={"overall":assess(y,q,test["supported"],t),"families":{str(f):assess(y[families==f],q[families==f],test["supported"][families==f],t) for f in np.unique(families)}}
-        passed=all(v["overall"]["gate_passed"] and all(f["gate_passed"] for f in v["families"].values()) for v in rows.values())
+        passed=all(c["clean_sequences"]>0 for c in inventory) and all(v["overall"]["gate_passed"] and all(f["gate_passed"] for f in v["families"].values()) for v in rows.values())
         reports.append({"seed":seed,"sha256":_sha256(path),"thresholds_validation_only":dict(zip(names,thresholds)),"metrics":rows,"gate_passed":passed})
     report={"manifest_sha256":_sha256(args.manifest),"base_model_sha256":EXPECTED["model"],"state_backbone_unchanged":True,"inventory":{**{r:dev[r][3] for r in dev},"test":inventory},"seeds":reports,"all_seed_gates_passed":all(r["gate_passed"] for r in reports),"stage_head_trained":False,"automatic_promotion":False,"automatic_containment":False,"claim_boundary":"Nonoverlapping clean-history future-label experiment; annotation references require independent review; not verified compromise warning or live deployment."}
     (args.output/"report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
