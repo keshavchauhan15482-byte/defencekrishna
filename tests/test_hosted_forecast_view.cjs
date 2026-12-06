@@ -144,3 +144,17 @@ test("SOC packet panel is outside HTTP stack and manual fixture checks stay sepa
  for(const forbidden of ["incrementVerifiedFixtureBlocks(","setLiveScore(","pushLivePoint(","animateMetric("])assert.equal(fixture.includes(forbidden),false,forbidden);
  cp.execFileSync(process.execPath,["--check",path.join(root,"public","hosted-mode.js")]);
 });
+
+
+test("observed fixture feedback updates distinct risk instruments and review KPIs from backend",()=>{
+ const root=path.resolve(__dirname,"..");cp.execFileSync(process.execPath,["deployment/vercel/build_site.mjs"],{cwd:root});
+ const read=n=>fs.readFileSync(path.join(root,"public",n),"utf8");
+ const html=read("console.html"),js=read("console-integrated.js"),hosted=read("hosted-mode.js");
+ for(const id of ["soc-risk-line","soc-risk-area","soc-risk-dots","soc-observed-arc","soc-observed-value","soc-recent-blocks","soc-test-patterns","soc-anomaly-patterns","soc-test-revisions","soc-last-test","soc-gauge-arc","traj-svg"])assert.equal(html.split('id="'+id+'"').length-1,1,id);
+ const observed=js.slice(js.indexOf("function socObserved(d)"),js.indexOf("function socRender(d,latency)"));
+ for(const marker of ["observed_fixture_http_index","authenticated_fixture_pattern_memory_v1","server_recorded_fixture_denials","r.is_prediction===false","m.model_retrained===false","plotPremium","fixtureRiskSamples=[]"])assert.ok(observed.includes(marker),marker);
+ for(const forbidden of ["setLiveScore(","socGauge(","pushLivePoint(","text('blocked'","text('patterns'"])assert.equal(observed.includes(forbidden),false,forbidden);
+ assert.ok(hosted.includes('if(recorded)document.dispatchEvent(new CustomEvent("krishna:fixture-recorded"))'));
+ assert.ok(js.includes("fixtureRefreshQueued=true")&&js.includes("queueMicrotask(pollLive)"));
+ cp.execFileSync(process.execPath,["--check",path.join(root,"public","console-integrated.js")]);
+});
