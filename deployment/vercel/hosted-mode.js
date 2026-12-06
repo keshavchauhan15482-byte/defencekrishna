@@ -456,7 +456,44 @@ function addRealHttpDefenceProof(){
   });
 }
 
+
+function bindSocFixtureLab(){
+ const form=document.getElementById("soc-fixture-form");
+ if(!form)return;
+ const input=document.getElementById("soc-fixture-input"),send=document.getElementById("soc-fixture-send");
+ const set=(id,value)=>{const node=document.getElementById(id);if(node)node.textContent=value;};
+ let busy=false,lastRun=0;
+ document.getElementById("soc-fixture-public")?.addEventListener("click",()=>{input.value="demo-public";input.focus();});
+ document.getElementById("soc-fixture-private")?.addEventListener("click",()=>{input.value="demo-private";input.focus();});
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(busy||Date.now()-lastRun<2000)return;
+  const record=input.value;
+  if(!record.length||record.length>512){set("soc-test-status","Enter between 1 and 512 characters.");return;}
+  const target="/api/security-check?record="+encodeURIComponent(record);
+  if(target.length>2048){set("soc-test-status","Encoded input exceeds the fixture limit.");return;}
+  busy=true;lastRun=Date.now();send.disabled=true;
+  set("soc-test-http","…");set("soc-test-lane","Pending");set("soc-test-decision","Pending");
+  set("soc-test-status","Waiting for the actual read-only fixture response.");
+  try{
+   const response=await fetch(target,{method:"GET",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(10000)});
+   const header=response.headers.get("X-Krishna-Lane");
+   const decision=response.headers.get("X-Krishna-Decision");
+   const engine=response.headers.get("X-Krishna-Engine");
+   let body=null;try{body=await response.json();}catch{}
+   const attributable=["ARJUNA","KRISHNA","SUDARSHAN","BOUNDARY"].includes(header)&&["bounded-route-guard","historical-passive","scenario-fixture-policy"].includes(engine)&&body?.lane===header&&body?.source==="REAL_HTTP_DEFENCE_GATE";
+   const denied=attributable&&response.status===403&&decision==="deny"&&body?.decision==="DENY"&&!Object.hasOwn(body,"record");
+   const allowed=attributable&&response.status===200&&decision==="allow"&&body?.decision==="ALLOW"&&body?.record?.id==="demo-public";
+   set("soc-test-http",String(response.status));set("soc-test-lane",attributable?header:"EDGE / UNKNOWN");
+   set("soc-test-decision",denied?"DENIED":allowed?"ALLOWED":"NOT VERIFIED");
+   set("soc-test-status",denied?"Actual fixture denial verified. "+(response.headers.get("X-Krishna-Fixture-Telemetry")==="recorded"?"Receipt recorded; feed updates on its normal refresh.":"Receipt persistence not confirmed.")+" No automatic containment.":allowed?"Public dummy record allowed. No real records accessed.":"Response received, but a fixture allow/deny was not verified. No block claim.");
+  }catch{set("soc-test-http","Unavailable");set("soc-test-lane","—");set("soc-test-decision","NOT VERIFIED");set("soc-test-status","Request failed or timed out. No block claim.");}
+  finally{busy=false;send.disabled=false;}
+ });
+}
+
 function boot(){
+  bindSocFixtureLab();
   document.body.classList.add("vercel-shadow-only");
   const chartFoot=document.querySelectorAll(".chart-foot span");
   if(chartFoot[0])chartFoot[0].textContent="Actual model horizons from last completed PCAP";

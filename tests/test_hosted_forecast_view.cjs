@@ -127,3 +127,20 @@ test("SOC dashboard preserves actual telemetry panels and renders additional bou
  assert.ok(css.includes("grid-template-columns:repeat(12,minmax(0,1fr))"));
  cp.execFileSync(process.execPath,["--check",path.join(root,"public","console-integrated.js")]);
 });
+
+
+test("SOC packet panel is outside HTTP stack and manual fixture checks stay separate",()=>{
+ const root=path.resolve(__dirname,"..");cp.execFileSync(process.execPath,["deployment/vercel/build_site.mjs"],{cwd:root});
+ const read=n=>fs.readFileSync(path.join(root,"public",n),"utf8");
+ const html=read("console.html"),css=read("business-console.css"),hosted=read("hosted-mode.js");
+ assert.ok(html.includes('</div><article class="panel chart-panel" id="packet-ai-panel">'));
+ assert.ok(html.includes('</article><aside class="panel" id="hosted-defence-feed">'));
+ for(const id of ["traj-svg","soc-fixture-form","soc-fixture-input","soc-test-http","soc-test-lane","soc-test-decision"])assert.equal(html.split('id="'+id+'"').length-1,1,id);
+ assert.ok(html.includes('maxlength="512"')&&html.includes("Live risk forecast"));
+ assert.ok(css.includes("#prediction #traj-svg{display:block!important")&&css.includes('visibility:hidden'));
+ const fixture=hosted.slice(hosted.indexOf("function bindSocFixtureLab()"),hosted.indexOf("function boot(){"));
+ assert.ok(fixture.includes('"/api/security-check?record="+encodeURIComponent(record)'));
+ assert.ok(fixture.includes('credentials:"omit"')&&fixture.includes('response.status===403'));
+ for(const forbidden of ["incrementVerifiedFixtureBlocks(","setLiveScore(","pushLivePoint(","animateMetric("])assert.equal(fixture.includes(forbidden),false,forbidden);
+ cp.execFileSync(process.execPath,["--check",path.join(root,"public","hosted-mode.js")]);
+});

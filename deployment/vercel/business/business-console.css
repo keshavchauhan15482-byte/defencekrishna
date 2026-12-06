@@ -64,3 +64,32 @@ body.hosted-compact.v130 #soc-lanes{grid-column:5/9}
 body.hosted-compact.v130 #soc-topology{grid-column:1/6}
 body.hosted-compact.v130 #soc-health{grid-column:6/13}
 }
+
+
+/* Explicit grid ownership: the packet panel is a direct workspace child. */
+body.hosted-compact.v130 #prediction{align-items:stretch}
+body.hosted-compact.v130 #prediction>#packet-ai-panel{display:block!important;min-width:0}
+body.hosted-compact.v130 #prediction #traj-svg{display:block!important;width:100%;height:auto;max-height:240px;min-height:130px}
+body.hosted-compact.v130 #prediction .chart-foot{display:flex!important}
+body.hosted-compact.v130 #prediction:not([data-forecast-state="ACTIVE_ADVISORY"]) #traj-svg{opacity:.64}
+body.hosted-compact.v130 #prediction:not([data-forecast-state="ACTIVE_ADVISORY"]) #line,body.hosted-compact.v130 #prediction:not([data-forecast-state="ACTIVE_ADVISORY"]) #area{visibility:hidden}
+body.hosted-compact.v130 #soc-fixture-lab{min-width:0}
+#soc-fixture-lab p{font-size:12px;line-height:1.6;margin:8px 0;color:#a9bad6}
+#soc-fixture-lab label{display:block;font-size:11px;color:#c1d4f1;margin-top:12px}
+#soc-fixture-input{display:block;width:100%;min-height:86px;resize:vertical;border:1px solid #89b0f94a;border-radius:10px;background:#0c1425;color:#eff5ff;padding:12px;margin:6px 0 12px;font:12px/1.6 ui-monospace,monospace}
+.soc-fixture-actions{display:flex;gap:8px;flex-wrap:wrap}
+body.hosted-compact.v130 .soc-fixture-actions button{font-size:11px;padding:9px 12px}
+body.hosted-compact.v130 .soc-fixture-actions .primary{background:linear-gradient(115deg,#9ee8ff,#b7a8ff)!important;color:#11182e!important}
+.soc-test-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.soc-test-results>div{padding:10px;border:1px solid #8ab1ff28;border-radius:9px;background:#0d172a;overflow-wrap:anywhere}
+.soc-test-results small{display:block;color:#8fa6ca;font-size:9px;letter-spacing:.05em}
+.soc-test-results b{display:block;font-size:16px;color:#c3ddff;margin-top:4px}
+body.hosted-compact.v130 #soc-test-status{color:#c7d9fa}
+body.hosted-compact.v130 #soc-gauge-arc[stroke-dasharray="0 100"]{visibility:hidden}
+@media(min-width:901px){
+ body.hosted-compact.v130 #prediction>#packet-ai-panel{grid-column:1/9;grid-row:1}
+ body.hosted-compact.v130 #prediction>#soc-forecast{grid-column:9/13;grid-row:1}
+ body.hosted-compact.v130 #prediction>#soc-fixture-lab{grid-column:1/13;grid-row:5}
+}
+@media(max-width:900px){body.hosted-compact.v130 #prediction>#soc-fixture-lab{grid-column:1/-1;grid-row:auto}}
+@media(max-width:620px){.soc-test-results{grid-template-columns:1fr}}
