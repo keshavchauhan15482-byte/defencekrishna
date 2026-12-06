@@ -172,3 +172,17 @@ test("observed gauge, graph and review counters follow validated snapshots and c
  assert.equal(values["soc-observed-value"],"23");assert.equal(arc["stroke-dasharray"],"23 100");assert.equal(plots.at(-1),2);assert.equal(values["soc-recent-blocks"],"1");assert.equal(values["soc-test-patterns"],"1");assert.equal(values["soc-anomaly-patterns"],"1");
  context.run(null);assert.equal(values["soc-observed-value"],"—");assert.equal(values["soc-test-patterns"],"—");assert.equal(plots.at(-1),0);
 });
+
+
+test("SOC primary observed instruments remain separate from expandable production evidence",()=>{
+ const root=path.resolve(__dirname,"..");cp.execFileSync(process.execPath,["deployment/vercel/build_site.mjs"],{cwd:root});
+ const read=n=>fs.readFileSync(path.join(root,"public",n),"utf8");
+ const html=read("console.html"),js=read("console-integrated.js"),css=read("business-console.css");
+ for(const id of ["soc-production-metrics","soc-packet-details","soc-packet-gauge-content","soc-packet-gauge-wait","soc-risk-kpi","soc-risk-start","score","blocked","patterns","mutations","soc-observed-value","traj-svg"])assert.equal(html.split('id="'+id+'"').length-1,1,id);
+ const metrics=html.slice(html.indexOf('<section class="metrics">'),html.indexOf('</section>',html.indexOf('<section class="metrics">')));
+ assert.ok(metrics.indexOf('id="soc-test-patterns"')<metrics.indexOf('id="soc-production-metrics"'));
+ assert.ok(metrics.indexOf('id="blocked"')>metrics.indexOf('id="soc-production-metrics"'));
+ assert.ok(js.includes('socGauge(true,risk);\n   text(\'live-state\',\'SUPPORTED · ADVISORY ONLY\')'));
+ assert.ok(js.includes("r.observed_at-fixtureRiskSamples[0].at")&&js.includes('text("soc-risk-start"'));
+ assert.ok(css.includes('#prediction:not([data-forecast-state="ACTIVE_ADVISORY"]) #soc-packet-gauge-content{display:none}'));
+});
