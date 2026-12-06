@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from .annotations import annotate
 from .autograd import Adam
-from .coupled_heads import validate_manifest, future_any_target, binary_metrics
+from .coupled_heads import validate_manifest, future_any_target
 from .latest_state_runtime import LatestStateForecastService, EXPECTED, _sha256
 from .model import GraphWorldModel
 from .ps_complete import convert_pcap, FEATURES
@@ -112,7 +112,8 @@ def choose_threshold(y,p,supported):
     for threshold in options:
         pred=np.where(supported,(p>=threshold).astype(int),-1)
         row=count(y,pred)
-        if row["fpr"]<=.01:
+        accepted=count(y[supported],(p[supported]>=threshold).astype(int))
+        if row["fpr"]<=.01 and accepted["fpr"]<=.01:
             rows.append((row["recall"],float(threshold)))
     return max(rows)[1]
 
